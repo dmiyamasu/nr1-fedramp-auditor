@@ -1,0 +1,14 @@
+{
+  "schemaType": "VISUALIZATION",
+  "id": "fedramp-scorecard",
+  "displayName": "FedRAMP Compliance Scorecard",
+  "description": "Dashboard-pinnable card summarizing the latest FedRAMP endpoint compliance posture for an account.",
+  "configuration": [
+    {
+      "name": "accountId",
+      "title": "Account",
+      "description": "Account to summarize compliance posture for.",
+      "type": "account-id"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schemaType": "LAUNCHER",
+  "id": "fedramp-auditor-launcher",
+  "displayName": "FedRAMP Auditor",
+  "description": "Open the FedRAMP Endpoint Compliance Auditor.",
+  "rootNerdletId": "fedramp-auditor"
+}

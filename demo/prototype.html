@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FedRAMP Endpoint Compliance Auditor — Prototype</title>
+<style>
+  :root{
+    --bg:#0b0e12; --panel:#161c23; --panel2:#1b222b; --border:#2a333d;
+    --text:#f4f5f5; --muted:#9aa5ad; --faint:#6b7681;
+    --teal:#00c389; --teal-dim:#0c3b30; --amber:#ffd23d; --amber-dim:#3d3414;
+    --red:#ff6a6a; --red-dim:#3d1b1b; --blue:#78bdf4;
+    --radius:8px; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.45}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px 60px}
+
+  /* top bar */
+  .topbar{display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#121820,#0b0e12);position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.2px}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+  .brand small{display:block;color:var(--muted);font-weight:400;font-size:11px;letter-spacing:.3px}
+  .spacer{flex:1}
+  .btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 13px;border-radius:6px;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{border-color:#3b4652;background:#212a34}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#042018;font-weight:600}
+  .btn.primary:hover{background:#15d79b}
+  .btn.ghost{background:transparent}
+  .dropdown{position:relative}
+  .menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px;min-width:230px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:none;z-index:30}
+  .menu.open{display:block}
+  .menu label{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:6px;cursor:pointer;font-size:13px}
+  .menu label:hover{background:var(--panel2)}
+  .menu .mi{display:block;padding:8px 10px;border-radius:6px;cursor:pointer}
+  .menu .mi:hover{background:var(--panel2)}
+
+  /* tabs */
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);padding:0 20px;background:#0e141b;position:sticky;top:65px;z-index:15}
+  .tab{padding:13px 16px;color:var(--muted);border-bottom:2px solid transparent;font-size:13.5px;background:none;border-top:none;border-left:none;border-right:none}
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--text);border-bottom-color:var(--teal);font-weight:600}
+  .tab .chip{background:var(--panel2);border:1px solid var(--border);border-radius:20px;font-size:11px;padding:1px 8px;margin-left:7px;color:var(--muted)}
+
+  .view{display:none;padding-top:22px}
+  .view.active{display:block}
+  h2.section{font-size:16px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+
+  .banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:18px;border:1px solid}
+  .banner.info{background:#102a3a;border-color:#1f4d66;color:#cfe8f6}
+  .banner.warn{background:var(--amber-dim);border-color:#6b5a16;color:#ffe79a}
+
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .card .v{font-size:30px;font-weight:700;margin-top:6px}
+  .card .v small{font-size:13px;color:var(--muted);font-weight:400}
+  .card.good .v{color:var(--teal)} .card.bad .v{color:var(--red)} .card.warn .v{color:var(--amber)}
+
+  .bar{height:14px;border-radius:7px;overflow:hidden;display:flex;background:#0d1218;border:1px solid var(--border)}
+  .bar > span{display:block;height:100%}
+  .legend{display:flex;gap:18px;margin-top:10px;color:var(--muted);font-size:12.5px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .panel .ph{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--panel2)}
+  .panel .ph .spacer{flex:1}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  input[type=text],select,textarea{background:#0e141b;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:13px;font-family:inherit}
+  input[type=text]{min-width:220px}
+  textarea{width:100%;min-height:120px;font-family:var(--mono);font-size:12px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+  .seg button{background:#0e141b;border:none;color:var(--muted);padding:7px 12px;font-size:12.5px}
+  .seg button.active{background:var(--panel2);color:var(--text);font-weight:600}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;background:var(--panel2);position:sticky;top:0}
+  tbody tr:hover{background:#121922;cursor:pointer}
+  td.mono,.mono{font-family:var(--mono);font-size:12px}
+  .muted{color:var(--muted)}
+
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap;border:1px solid}
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%}
+  .badge.ok{background:var(--teal-dim);border-color:#1b6e55;color:#49e3b0}.badge.ok::before{background:var(--teal)}
+  .badge.bad{background:var(--red-dim);border-color:#7a2f2f;color:#ff9a9a}.badge.bad::before{background:var(--red)}
+  .badge.man{background:var(--amber-dim);border-color:#6b5a16;color:#ffe08a}.badge.man::before{background:var(--amber)}
+
+  .progress{margin-bottom:16px}
+  .progress .track{height:8px;background:#0d1218;border:1px solid var(--border);border-radius:5px;overflow:hidden}
+  .progress .fill{height:100%;width:0;background:var(--teal);transition:width .25s}
+  .progress .lbl{font-size:12px;color:var(--muted);margin-top:6px;font-family:var(--mono)}
+
+  /* drawer */
+  .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:40}
+  .drawer-bg.open{display:block}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:440px;max-width:92vw;background:var(--panel);border-left:1px solid var(--border);box-shadow:-20px 0 40px rgba(0,0,0,.5);transform:translateX(100%);transition:transform .22s;z-index:41;display:flex;flex-direction:column}
+  .drawer.open{transform:none}
+  .drawer .dh{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid var(--border)}
+  .drawer .db{padding:16px;overflow:auto}
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:13px;margin-bottom:16px}
+  .kv .kk{color:var(--muted)}
+  pre{background:#0d1218;border:1px solid var(--border);border-radius:6px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12px;color:#d6e2ea;white-space:pre}
+  .x{margin-left:auto;background:none;border:none;color:var(--muted);font-size:20px;line-height:1}
+  .note{font-size:12.5px;color:var(--muted);margin:10px 0}
+  .drop{border:1.5px dashed #39434e;border-radius:10px;padding:26px;text-align:center;color:var(--muted);background:#0e141b}
+  .drop.hover{border-color:var(--teal);color:var(--text);background:#0e1a18}
+  .err{color:#ff9a9a;font-family:var(--mono);font-size:12px}
+  .pill{font-size:11px;border:1px solid var(--border);border-radius:20px;padding:2px 9px;color:var(--muted);background:var(--panel2);margin-right:6px;display:inline-block}
+  .switch{position:relative;display:inline-block;width:42px;height:22px}
+  .switch input{display:none}
+  .slider{position:absolute;inset:0;background:#2a333d;border-radius:20px;transition:.15s}
+  .slider:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+  .switch input:checked + .slider{background:var(--teal)}
+  .switch input:checked + .slider:before{transform:translateX(20px)}
+  .collapse{border:1px solid var(--border);border-radius:8px;margin-bottom:10px;overflow:hidden}
+  .collapse > summary{padding:10px 14px;background:var(--panel2);cursor:pointer;font-size:13px;font-weight:600;list-style:none}
+  .collapse > summary::-webkit-details-marker{display:none}
+  .collapse .cc{padding:12px 14px;font-size:13px;color:var(--muted)}
+  .prototype-flag{position:fixed;bottom:12px;left:12px;background:#2a1d3d;border:1px solid #4a3568;color:#d9c4f5;font-size:11px;padding:5px 10px;border-radius:20px;z-index:50}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span><div>FedRAMP Endpoint Compliance Auditor<small>nr1-fedramp-auditor &middot; FedRAMP Moderate</small></div></div>
+    <div class="spacer"></div>
+    <span class="muted" id="asOf" style="font-size:12px;margin-right:4px"></span>
+    <div class="dropdown">
+      <button class="btn" id="acctBtn">Accounts: <span id="acctLabel">All (3)</span> ▾</button>
+      <div class="menu" id="acctMenu"></div>
+    </div>
+    <button class="btn" id="refreshBtn">↻ Refresh audit</button>
+    <div class="dropdown">
+      <button class="btn primary" id="exportBtn">⬇ Export report ▾</button>
+      <div class="menu" id="exportMenu">
+        <div class="mi" data-export="apm-csv">APM audit — CSV</div>
+        <div class="mi" data-export="summary-json">Full evidence — JSON</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="wrap">
+    <section class="view" data-view="summary" id="view-summary"></section>
+    <section class="view" data-view="apm" id="view-apm"></section>
+    <section class="view" data-view="infra" id="view-infra"></section>
+    <section class="view" data-view="browser" id="view-browser"></section>
+    <section class="view" data-view="wayfinder" id="view-wayfinder"></section>
+  </div>
+
+  <!-- drawer -->
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="drawer" id="drawer"><div class="dh"><strong id="drawerTitle">Details</strong><button class="x" id="drawerClose">×</button></div><div class="db" id="drawerBody"></div></aside>
+
+  <div class="prototype-flag">● Interactive prototype — approximates the New Relic One nerdlet; real build uses nr1 SDK components</div>
+
+<script>
+/* ============================================================
+   Real logic ported verbatim from the Nerdpack modules
+   (endpoints.js classification + csvParser.js + exportUtils.js)
+   ============================================================ */
+const GOV='gov-collector.newrelic.com', UNSET=['','none','null'];
+const COLLECTOR_HOST_KEYS=['newrelic.host','newrelic.collector.host'];
+const S={OK:'COMPLIANT',BAD:'NON-COMPLIANT',MAN:'CHECK MANUALLY'};
+function normalizeHost(v){let h=(v||'').trim().toLowerCase();if(h.includes('://'))h=h.split('://')[1];h=h.split('/')[0];h=h.split(':')[0];return h;}
+function classifyApmCollectorHost(raw){
+  if(raw===null||raw===undefined)return {status:S.MAN,reason:'This agent does not report its collector host to New Relic; check the agent config file, system properties, or environment variables manually.'};
+  const h=normalizeHost(raw);
+  if(UNSET.includes(h))return {status:S.BAD,reason:"Collector host is not set ('"+raw+"'); agent uses the default commercial endpoint."};
+  if(h===GOV)return {status:S.OK,reason:'Collector host is '+GOV+'.'};
+  return {status:S.BAD,reason:"Collector host '"+raw+"' is not "+GOV+'.'};
+}
+function rollUpAppStatus(sts){if(!sts.length)return S.MAN;if(sts.includes(S.BAD))return S.BAD;if(sts.includes(S.MAN))return S.MAN;return S.OK;}
+function findCollectorHost(inst){for(const src of ['agentSettingsAttributes','environmentAttributes']){for(const a of inst[src]||[]){const k=(a.attribute||'').trim().toLowerCase();if(COLLECTOR_HOST_KEYS.includes(k))return {value:(a.value||'').trim(),source:src};}}return {value:null,source:null};}
+
+// RFC-4180 parser (same algorithm as csvParser.js)
+function parseCsv(text){const rows=[];let row=[],field='',q=false,started=false;const src=String(text==null?'':text);
+  const pf=()=>{row.push(field);field='';};const pr=()=>{pf();rows.push(row);row=[];started=false;};
+  for(let i=0;i<src.length;i++){const c=src[i];
+    if(q){if(c==='"'){if(src[i+1]==='"'){field+='"';i++;}else q=false;}else field+=c;continue;}
+    if(c==='"'){q=true;started=true;}else if(c===','){pf();started=true;}
+    else if(c==='\n'){pr();}else if(c==='\r'){if(src[i+1]==='\n')i++;pr();}
+    else{field+=c;started=true;}}
+  if(started||field.length>0||row.length>0)pr();
+  return {headers:rows.length?rows[0]:[],records:rows.slice(1)};}
+const WF={account_id:{req:1,al:['account_id','accountid','account']},account_name:{req:1,al:['account_name','accountname','name']},telemetry_source:{req:1,al:['telemetry_source','source','telemetry']},percent_non_gov:{req:1,num:1,al:['percent_non_gov','percent_nongov','pct_non_gov','non_gov_percent','percentnongov']},percent_gov:{req:1,num:1,al:['percent_gov','pct_gov','gov_percent','percentgov']},notes:{al:['notes','note','comment','comments']},snapshot_date:{al:['snapshot_date','snapshotdate','date']},compliance_status:{al:['compliance_status','status','compliance']}};
+const nh=h=>String(h==null?'':h).trim().toLowerCase().replace(/[\s-]+/g,'_');
+const isBlank=v=>v===undefined||v===null||String(v).trim()==='';
+function parseWayfinderCsv(text){const {headers,records}=parseCsv(text);const errors=[];
+  if(!headers.length)return {rows:[],errors:[{row:0,message:'File is empty or has no header row.'}],recognizedFields:[],unknownColumns:[],missingRequired:Object.keys(WF).filter(f=>WF[f].req),rowCount:0};
+  const a2c={};for(const[c,d]of Object.entries(WF))for(const al of d.al)a2c[nh(al)]=c;
+  const map={},unknownColumns=[];headers.forEach((h,i)=>{const c=a2c[nh(h)];if(c)map[i]=c;else unknownColumns.push(h);});
+  const recognizedFields=[...new Set(Object.values(map))];
+  const missingRequired=Object.keys(WF).filter(f=>WF[f].req&&!recognizedFields.includes(f));
+  if(missingRequired.length)errors.push({row:0,message:'Missing required column(s): '+missingRequired.join(', ')+'.'});
+  const rows=[];records.forEach((cells,r)=>{const rn=r+2;if(cells.every(isBlank))return;const o={_row:rn};
+    for(const[i,c]of Object.entries(map))o[c]=cells[+i]!==undefined?cells[+i]:'';
+    for(const[c,d]of Object.entries(WF)){if(!recognizedFields.includes(c))continue;const v=o[c];
+      if(d.req&&isBlank(v)){errors.push({row:rn,message:"'"+c+"' is required but blank."});continue;}
+      if(d.num&&!isBlank(v)){const n=Number(String(v).replace('%','').trim());
+        if(Number.isNaN(n))errors.push({row:rn,message:"'"+c+"' is not numeric ('"+v+"')."});
+        else if(n<0||n>100)errors.push({row:rn,message:"'"+c+"' is out of range 0-100 ('"+v+"')."});
+        else o[c]=n;}}
+    if(recognizedFields.includes('account_id')&&!isBlank(o.account_id)&&!/^\d+$/.test(String(o.account_id).trim()))
+      errors.push({row:rn,message:"'account_id' should be an integer ('"+o.account_id+"')."});
+    rows.push(o);});
+  return {rows,errors,recognizedFields,unknownColumns,missingRequired,rowCount:rows.length};}
+function escapeCsvCell(v){if(v===null||v===undefined)return '';const s=String(v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function serializeCsv(rows,cols){const list=rows||[];let C;if(cols&&cols.length)C=cols.map(c=>typeof c==='string'?{key:c,label:c}:{key:c.key,label:c.label||c.key});else{const seen=[];for(const r of list)for(const k of Object.keys(r||{}))if(!seen.includes(k))seen.push(k);C=seen.map(k=>({key:k,label:k}));}
+  const out=[C.map(c=>escapeCsvCell(c.label)).join(',')];for(const r of list)out.push(C.map(c=>escapeCsvCell(r?r[c.key]:'')).join(','));return out.join('\r\n');}
+function download(name,content,mime){try{const b=new Blob([content],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),0);return true;}catch(e){alert('Download not available in this preview: '+e.message);return false;}}
+// chunk estimate (splitByBytes @45KB)
+function chunkCount(str,max){const enc=new TextEncoder();const bytes=enc.encode(str);let n=0,start=0;while(start<bytes.length){let end=Math.min(start+max,bytes.length);while(end>start&&end<bytes.length&&(bytes[end]&0xc0)===0x80)end--;n++;start=end;}return Math.max(n,1);}
+
+const BROWSER_SNIPPET = `(function(){\n  const info = (window.NREUM&&NREUM.info) || (window.newrelic&&newrelic.info) || {};\n  const beacon = info.beacon||null, errorBeacon = info.errorBeacon||null;\n  const res = performance.getEntriesByType('resource').map(r=>r.name);\n  const gov = res.filter(u=>/gov-bam\\.nr-data\\.net/.test(u));\n  const commercial = res.filter(u=>/(^|\\.)bam\\.nr-data\\.net/.test(u) && !/gov-bam/.test(u));\n  const out = {url:location.href, checkedAt:new Date().toISOString(),\n    beacon, errorBeacon, applicationID: info.applicationID||null,\n    fedrampRequests: gov.length, nonFedrampRequests: commercial.length,\n    status: commercial.length? 'NON-COMPLIANT' : (gov.length? 'COMPLIANT':'CHECK MANUALLY')};\n  console.log(JSON.stringify(out,null,2));\n  return out;\n})();`;
+
+/* ============================================================
+   Sample data (stands in for live NerdGraph / NRQL / storage)
+   ============================================================ */
+const ACCOUNTS=[{id:1000001,name:'State DOT — Production'},{id:1000002,name:'City IT — Shared Services'},{id:1000003,name:'County Schools'}];
+let selectedAccounts=new Set(ACCOUNTS.map(a=>a.id));
+
+// APM instances (as returned by applicationInstancesV2)
+// aac = ApplicationAgentContext (per-instance fedramp boolean) — PRIMARY signal.
+// Apps without `aac` fall back to applicationInstancesV2 collector-host settings.
+const APM_RAW=[
+  {guid:'g-pay',name:'payments-api',accountId:1000001,language:'Java',instances:[
+    {details:{host:'web01.prod.internal',id:'i-1'},aac:{fedramp:true}},
+    {details:{host:'web02.prod.internal',id:'i-2'},aac:{fedramp:true}}]},
+  {guid:'g-auth',name:'auth-service',accountId:1000001,language:'Python',instances:[
+    {details:{host:'web03.prod.internal',id:'i-3'},aac:{fedramp:true}},
+    {details:{host:'web04.prod.internal',id:'i-4'},aac:{fedramp:false}}]},
+  {guid:'g-bill',name:'legacy-billing',accountId:1000002,language:'.NET',instances:[
+    {details:{host:'WIN-BILL-01',id:'i-5'},agentSettingsAttributes:[],environmentAttributes:[{attribute:'NewRelic.Collector.Host',value:'collector.newrelic.com'}]}]},
+  {guid:'g-search',name:'search-api',accountId:1000002,language:'Node.js',instances:[
+    {details:{host:'ip-10-1-3-9',id:'i-6'},agentSettingsAttributes:[{attribute:'newrelic.host',value:''}],environmentAttributes:[]}]},
+  {guid:'g-report',name:'reporting-worker',accountId:1000001,language:'Ruby',instances:[
+    {details:{host:'ip-10-0-4-5',id:'i-7'},agentSettingsAttributes:[],environmentAttributes:[]}]},
+  {guid:'g-notif',name:'notifications',accountId:1000003,language:'Go',instances:[
+    {details:{host:'gke-pool-a-7',id:'i-8'},aac:{fedramp:true}}]},
+];
+const INFRA_RAW=[
+  {hostname:'ip-10-0-1-12',os:'Linux',agentVersion:'1.56.0',guid:'h-1',accountId:1000001,fedramp:true},
+  {hostname:'WIN-BILL-01',os:'Windows',agentVersion:'1.42.0',guid:'h-2',accountId:1000002,fedramp:false},
+  {hostname:'gke-pool-a-7',os:'Linux',agentVersion:'1.58.1',guid:'h-3',accountId:1000003,fedramp:null},
+];
+const BROWSER_RAW=[
+  {guid:'b-portal',name:'citizen-portal',accountId:1000001},
+  {guid:'b-admin',name:'admin-console',accountId:1000002},
+];
+const SAMPLE_WF=`account_id,account_name,telemetry_source,percent_non_gov,percent_gov,notes\n1000001,State DOT — Production,APM,0,100,all agents on gov collector\n1000002,City IT — Shared Services,Browser,18,82,legacy-billing + admin-console pending\n1000003,County Schools,Infrastructure,0,100,\n1000002,City IT — Shared Services,Logs,42,58,syslog forwarder not repointed`;
+
+/* runtime state */
+let apmInstanceRows=[], apmAppRows=[];
+let infraState=INFRA_RAW.map(h=>({...h}));
+let browserState=BROWSER_RAW.map(b=>({...b,attestation:null}));
+let wayfinder=null; // {snapshotDate, rows}
+let apmView='app', apmStatusFilter='ALL', apmSearch='';
+
+function classifyFedrampFlag(f){
+  if(f===true)return {status:S.OK,reason:'Agent reports fedramp=true (FedRAMP endpoint).'};
+  if(f===false)return {status:S.BAD,reason:'Agent reports fedramp=false (reporting to the commercial endpoint).'};
+  return {status:S.MAN,reason:'No fedramp flag reported; verify via agent settings.'};
+}
+function computeApm(){
+  const acc=selectedAccounts;
+  apmInstanceRows=[]; apmAppRows=[];
+  APM_RAW.filter(a=>acc.has(a.accountId)).forEach(app=>{
+    const sts=[]; const srcs=new Set();
+    app.instances.forEach(inst=>{
+      let row;
+      if(inst.aac){ // PRIMARY — ApplicationAgentContext fedramp boolean
+        const {status,reason}=classifyFedrampFlag(inst.aac.fedramp);
+        srcs.add('AAC');
+        row={guid:app.guid,appName:app.name,accountId:app.accountId,language:app.language,
+          instanceHost:inst.details.host,instanceId:inst.details.id,signal:'fedramp='+inst.aac.fedramp,
+          via:'ApplicationAgentContext',collectorHostSetting:'',status,reason};
+      } else { // FALLBACK — applicationInstancesV2 collector host
+        const {value,source}=findCollectorHost(inst);
+        const {status,reason}=classifyApmCollectorHost(value);
+        srcs.add('settings');
+        row={guid:app.guid,appName:app.name,accountId:app.accountId,language:app.language,
+          instanceHost:inst.details.host,instanceId:inst.details.id,signal:(value||'(unset)'),
+          via:'applicationInstancesV2',collectorHostSetting:value===null?'':value,hostSource:source||'',status,reason};
+      }
+      sts.push(row.status); apmInstanceRows.push(row);
+    });
+    apmAppRows.push({guid:app.guid,appName:app.name,accountId:app.accountId,language:app.language,instanceCount:app.instances.length,via:[...srcs].join('+'),status:rollUpAppStatus(sts)});
+  });
+}
+const acctName=id=>{const a=ACCOUNTS.find(x=>x.id===id);return a?a.name:id;};
+const badge=s=>{const cls=s===S.OK?'ok':s===S.BAD?'bad':'man';return '<span class="badge '+cls+'">'+s+'</span>';};
+function counts(rows){return rows.reduce((a,r)=>{a.total++;if(r.status===S.OK)a.ok++;else if(r.status===S.BAD)a.bad++;else a.man++;return a;},{total:0,ok:0,bad:0,man:0});}
+
+/* ---------- rendering ---------- */
+const TABS=[['summary','Executive Summary'],['apm','APM'],['infra','Infrastructure'],['browser','Browser'],['wayfinder','Ingest Coverage']];
+let activeTab='summary';
+function renderTabs(){
+  const c=counts(apmView==='app'?apmAppRows:apmInstanceRows);
+  document.getElementById('tabs').innerHTML=TABS.map(([id,label])=>{
+    let chip='';
+    if(id==='apm')chip='<span class="chip">'+apmAppRows.length+'</span>';
+    if(id==='infra')chip='<span class="chip">'+infraState.filter(h=>selectedAccounts.has(h.accountId)).length+'</span>';
+    if(id==='browser')chip='<span class="chip">'+browserState.filter(b=>selectedAccounts.has(b.accountId)).length+'</span>';
+    return '<button class="tab '+(activeTab===id?'active':'')+'" data-tab="'+id+'">'+label+chip+'</button>';
+  }).join('');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderAll();});
+}
+function show(){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.dataset.view===activeTab));}
+
+function renderSummary(){
+  const appC=counts(apmAppRows), instC=counts(apmInstanceRows);
+  const infra=infraState.filter(h=>selectedAccounts.has(h.accountId));
+  const infraOk=infra.filter(h=>h.fedramp===true).length, infraBad=infra.filter(h=>h.fedramp===false).length;
+  const brow=browserState.filter(b=>selectedAccounts.has(b.accountId));
+  const browAtt=brow.filter(b=>b.lastCheck).length;
+  const pct=n=>instC.total?Math.round(n/instC.total*100):0;
+  document.getElementById('view-summary').innerHTML=`
+    <h2 class="section">Executive compliance summary</h2>
+    <p class="sub">Across ${selectedAccounts.size} account(s). APM is automated (ApplicationAgentContext <span class="mono">fedramp</span> flag, with collector-host fallback); Infrastructure &amp; Browser rely on attestations; Ingest Coverage confirms every ingested data type maps to a gov endpoint.</p>
+    <div class="banner info">🛈 APM/Infra/Browser reflect live signals and attestations for the selected account(s). Use the Ingest Coverage tab to confirm non-APM data types (Logs, Metrics, Traces…) and account routing status.</div>
+    <div class="cards">
+      <div class="card ${appC.bad?'bad':'good'}"><div class="k">APM apps</div><div class="v">${appC.ok}/${appC.total} <small>compliant</small></div><div class="muted" style="font-size:12px;margin-top:6px">${appC.bad} non-compliant · ${appC.man} manual</div></div>
+      <div class="card ${instC.bad?'bad':'good'}"><div class="k">APM instances</div><div class="v">${instC.ok}<small>/${instC.total}</small></div><div class="muted" style="font-size:12px;margin-top:6px">per running process/pod</div></div>
+      <div class="card ${infraBad?'warn':'good'}"><div class="k">Infra hosts</div><div class="v">${infraOk}<small>/${infra.length}</small></div><div class="muted" style="font-size:12px;margin-top:6px">reported compliant · ${infraBad} to verify in Inventory</div></div>
+      <div class="card good"><div class="k">Browser apps</div><div class="v">${brow.length}</div><div class="muted" style="font-size:12px;margin-top:6px">guided check — classify in-session</div></div>
+    </div>
+    <div class="panel"><div class="ph"><strong>APM instance compliance</strong><div class="spacer"></div><span class="muted" style="font-size:12px">${instC.total} instances</span></div>
+      <div style="padding:16px">
+        <div class="bar">
+          <span style="width:${pct(instC.ok)}%;background:var(--teal)"></span>
+          <span style="width:${pct(instC.bad)}%;background:var(--red)"></span>
+          <span style="width:${pct(instC.man)}%;background:var(--amber)"></span>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--teal)"></i>Compliant ${instC.ok} (${pct(instC.ok)}%)</span>
+          <span><i style="background:var(--red)"></i>Non-compliant ${instC.bad} (${pct(instC.bad)}%)</span>
+          <span><i style="background:var(--amber)"></i>Check manually ${instC.man} (${pct(instC.man)}%)</span>
+        </div>
+      </div></div>`;
+}
+
+function renderApm(){
+  const rows=(apmView==='app'?apmAppRows:apmInstanceRows)
+    .filter(r=>apmStatusFilter==='ALL'||r.status===apmStatusFilter)
+    .filter(r=>!apmSearch||r.appName.toLowerCase().includes(apmSearch.toLowerCase()));
+  const viaShort=v=>v==='ApplicationAgentContext'?'<span class="pill" title="ApplicationAgentContext fedramp flag">fedramp flag</span>':v==='applicationInstancesV2'?'<span class="pill" title="applicationInstancesV2 collector host">collector host</span>':v?('<span class="pill">'+v.replace('ApplicationAgentContext','fedramp flag').replace('applicationInstancesV2','collector host')+'</span>'):'—';
+  const head=apmView==='app'
+    ?'<tr><th>Application</th><th>Account</th><th>Language</th><th>Instances</th><th>Signal via</th><th>Status</th></tr>'
+    :'<tr><th>Application</th><th>Account</th><th>Lang</th><th>Instance</th><th>Signal</th><th>Via</th><th>Status</th></tr>';
+  const body=rows.map((r,i)=>{
+    if(apmView==='app')return `<tr data-kind="app" data-i="${i}"><td><strong>${r.appName}</strong></td><td class="muted">${acctName(r.accountId)}</td><td>${r.language}</td><td>${r.instanceCount}</td><td>${viaShort(r.via)}</td><td>${badge(r.status)}</td></tr>`;
+    return `<tr data-kind="inst" data-i="${i}"><td><strong>${r.appName}</strong></td><td class="muted">${acctName(r.accountId)}</td><td>${r.language}</td><td class="mono">${r.instanceHost}</td><td class="mono">${r.signal}</td><td>${viaShort(r.via)}</td><td>${badge(r.status)}</td></tr>`;
+  }).join('') || `<tr><td colspan="7" class="muted" style="text-align:center;padding:28px">No rows match the current filter.</td></tr>`;
+  document.getElementById('view-apm').innerHTML=`
+    <h2 class="section">APM endpoint audit <span class="pill">automated</span></h2>
+    <p class="sub">Primary signal is the <span class="mono">ApplicationAgentContext</span> <span class="mono">fedramp</span> flag (one NRQL query per account); apps that don't emit it fall back to the <span class="mono">applicationInstancesV2</span> collector host. An app is compliant only when every instance is.</p>
+    <div class="progress"><div class="track"><div class="fill" id="apmFill"></div></div><div class="lbl" id="apmLbl">Idle — click "Refresh audit" to run.</div></div>
+    <div class="toolbar">
+      <div class="seg"><button data-v="app" class="${apmView==='app'?'active':''}">By application</button><button data-v="inst" class="${apmView==='inst'?'active':''}">By instance</button></div>
+      <select id="apmFilter">
+        <option value="ALL">All statuses</option><option value="COMPLIANT">Compliant</option><option value="NON-COMPLIANT">Non-compliant</option><option value="CHECK MANUALLY">Check manually</option>
+      </select>
+      <input type="text" id="apmSearch" placeholder="Filter by app name…" value="${apmSearch}">
+      <div class="spacer" style="flex:1"></div>
+      <span class="muted" style="font-size:12px">${rows.length} shown</span>
+    </div>
+    <div class="panel"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  document.querySelectorAll('#view-apm .seg button').forEach(b=>b.onclick=()=>{apmView=b.dataset.v;renderAll();});
+  const f=document.getElementById('apmFilter');f.value=apmStatusFilter;f.onchange=()=>{apmStatusFilter=f.value;renderApm();};
+  const s=document.getElementById('apmSearch');s.oninput=()=>{apmSearch=s.value;renderApm();};
+  document.querySelectorAll('#view-apm tbody tr[data-i]').forEach(tr=>tr.onclick=()=>openApmDrawer(tr.dataset.kind,+tr.dataset.i,rows));
+}
+function openApmDrawer(kind,i,rows){
+  const r=rows[i];let html='';
+  if(kind==='inst'){
+    const fix=r.status!==S.OK?`<div class="note">Remediation — point this agent at the FedRAMP collector:</div><pre>newrelic.host = gov-collector.newrelic.com\n# Java: -Dnewrelic.config.host\n# Node: NEW_RELIC_HOST env var\n# .NET: NewRelic.Collector.Host</pre>`:'';
+    html=`<div class="kv"><span class="kk">Application</span><span>${r.appName}</span><span class="kk">Account</span><span>${acctName(r.accountId)}</span><span class="kk">Language</span><span>${r.language}</span><span class="kk">Instance</span><span class="mono">${r.instanceHost} (${r.instanceId})</span><span class="kk">Signal</span><span class="mono">${r.signal||'—'}</span><span class="kk">Via</span><span>${r.via||'—'}</span><span class="kk">Status</span><span>${badge(r.status)}</span></div><div class="note">${r.reason}</div>${fix}`;
+    document.getElementById('drawerTitle').textContent=r.appName+' · '+r.instanceHost;
+  }else{
+    const insts=apmInstanceRows.filter(x=>x.guid===r.guid);
+    html=`<div class="kv"><span class="kk">Application</span><span>${r.appName}</span><span class="kk">Account</span><span>${acctName(r.accountId)}</span><span class="kk">Language</span><span>${r.language}</span><span class="kk">Signal via</span><span>${r.via||'—'}</span><span class="kk">Roll-up</span><span>${badge(r.status)}</span></div><div class="note">Instance breakdown (app is compliant only if all are):</div>`+
+      '<div class="panel"><table><thead><tr><th>Instance</th><th>Signal</th><th>Status</th></tr></thead><tbody>'+insts.map(x=>`<tr><td class="mono">${x.instanceHost}</td><td class="mono">${x.signal||'—'}</td><td>${badge(x.status)}</td></tr>`).join('')+'</tbody></table></div>';
+    document.getElementById('drawerTitle').textContent=r.appName;
+  }
+  document.getElementById('drawerBody').innerHTML=html;openDrawer();
+}
+
+function renderInfra(){
+  const hosts=infraState.filter(h=>selectedAccounts.has(h.accountId));
+  const body=hosts.map((h,i)=>`<tr><td><strong class="mono">${h.hostname}</strong></td><td class="muted">${acctName(h.accountId)}</td><td>${h.os}</td><td class="mono">${h.agentVersion}</td><td><a href="#" data-link="${i}">Open in Inventory ↗</a></td><td>${h.fedramp===true?badge(S.OK):h.fedramp===false?badge(S.BAD):badge(S.MAN)}</td></tr>`).join('');
+  document.getElementById('view-infra').innerHTML=`
+    <h2 class="section">Infrastructure host audit <span class="pill">read-only</span></h2>
+    <p class="sub">Hosts from <span class="mono">FROM SystemSample</span>. FedRAMP for Infra is signaled by <span class="mono">fedramp: true</span> in newrelic-infra.yml (agent ≥ 1.15.0) or the gov-* endpoints — not a queryable per-host field, so Status reflects reported config; use the Inventory link to confirm. These rows are included in Export.</p>
+    <details class="collapse"><summary>Where to verify</summary><div class="cc">UI: Infrastructure → Inventory → <span class="mono">metadata/agent_config/infrastructure/fedramp</span>. File: <span class="mono">/etc/newrelic-infra.yml</span> or <span class="mono">C:\\Program Files\\New Relic\\newrelic-infra\\newrelic-infra.yml</span>.</div></details>
+    <div class="panel"><table><thead><tr><th>Hostname</th><th>Account</th><th>OS</th><th>Agent</th><th>Inventory</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  document.querySelectorAll('#view-infra a[data-link]').forEach(a=>a.onclick=e=>{e.preventDefault();toast('In the real nerdlet this calls navigation.openStackedEntity(guid) → the host entity.');});
+}
+
+function renderBrowser(){
+  const apps=browserState.filter(b=>selectedAccounts.has(b.accountId));
+  const body=apps.map((b)=>`<tr><td><strong>${b.name}</strong></td><td class="muted">${acctName(b.accountId)}</td><td>${b.lastCheck?badge(b.lastCheck.status):'<span class="muted">Not checked</span>'}</td><td>${b.lastCheck?('gov: '+b.lastCheck.fedrampRequests+' · commercial: '+b.lastCheck.nonFedrampRequests):'—'}</td></tr>`).join('');
+  document.getElementById('view-browser').innerHTML=`
+    <h2 class="section">Browser agent audit <span class="pill">read-only · guided</span></h2>
+    <p class="sub">Browser beacons are only observable in the end user's browser, so this is a guided check. Run the snippet in DevTools on the live site and paste the JSON back to classify it <strong>in-session</strong>. Results show below and are included in Export — nothing is saved to New Relic.</p>
+    <details class="collapse"><summary>Open DevTools</summary><div class="cc"><strong>Chrome/Edge:</strong> F12 or ⌘⌥I → Console. &nbsp; <strong>Firefox:</strong> F12 → Console. &nbsp; <strong>Safari:</strong> enable Develop menu → ⌘⌥C.</div></details>
+    <div class="toolbar"><button class="btn" id="copySnippet">⧉ Copy console snippet</button><span class="muted" id="copyMsg" style="font-size:12px"></span></div>
+    <pre style="max-height:150px">${BROWSER_SNIPPET.replace(/</g,'&lt;')}</pre>
+    <div class="panel" style="margin:16px 0"><div class="ph"><strong>Paste console JSON output (classify in-session)</strong></div><div style="padding:14px"><textarea id="attText" placeholder='{"url":"https://portal.example.gov","fedrampRequests":3,"nonFedrampRequests":0, ...}'></textarea><div class="toolbar" style="margin-top:10px"><select id="attApp">${apps.map((b,i)=>'<option value="'+i+'">'+b.name+'</option>').join('')}</select><button class="btn" id="classifyBtn">Classify</button><span class="err" id="attErr"></span></div></div></div>
+    <div class="panel"><table><thead><tr><th>Browser app</th><th>Account</th><th>Result (this session)</th><th>Requests seen</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  document.getElementById('copySnippet').onclick=()=>{try{navigator.clipboard&&navigator.clipboard.writeText(BROWSER_SNIPPET);}catch(e){}document.getElementById('copyMsg').textContent='Copied — paste into the DevTools console on the live site.';};
+  document.getElementById('classifyBtn').onclick=()=>{
+    const err=document.getElementById('attErr');err.textContent='';
+    let j;try{j=JSON.parse(document.getElementById('attText').value);}catch(e){err.textContent='Invalid JSON.';return;}
+    const fed=+j.fedrampRequests||0, non=+j.nonFedrampRequests||0;
+    const status=non>0?S.BAD:fed>0?S.OK:S.MAN;
+    apps[+document.getElementById('attApp').value].lastCheck={status,fedrampRequests:fed,nonFedrampRequests:non};
+    renderBrowser();toast('Classified in-session (not saved) — included in Export.');
+  };
+}
+
+function renderWayfinder(){
+  const metricMap={
+    ApmEventsBytes:['APM','gov-collector.newrelic.com'],
+    InfraHostBytes:['Infrastructure — hosts','gov-infra-api.newrelic.com'],
+    InfraProcessBytes:['Infrastructure — processes','gov-infra-api.newrelic.com'],
+    InfraIntegrationBytes:['Infrastructure — on-host integrations','gov-infra-api.newrelic.com'],
+    LoggingBytes:['Logs','gov-log-api.newrelic.com'],
+    MetricsBytes:['Metrics (Metric API)','gov-metric-api.newrelic.com'],
+    TracingBytes:['Distributed tracing','gov-trace-api.newrelic.com · gov-otlp.nr-data.net'],
+    BrowserEventsBytes:['Browser (RUM)','gov-bam.nr-data.net'],
+    CustomEventsBytes:['Custom events (Event API)','gov-insights-collector.newrelic.com'],
+    MobileEventsBytes:['Mobile','gov-mobile-collector.newrelic.com']
+  };
+  const INGEST={account:1234567,name:'Sample Agency — Production',days:7,total:559.64,facets:[
+    ['TracingBytes',222.02],['MetricsBytes',101.13],['InfraProcessBytes',90.32],['ApmEventsBytes',85.44],
+    ['LoggingBytes',32.58],['InfraHostBytes',12.94],['BrowserEventsBytes',9.66],['InfraIntegrationBytes',5.54],['CustomEventsBytes',0.0003]]};
+  const STATUS={entitlement:'Yes',onYaml:'Being removed (0% non-gov)',nonGov:'No',percentNonGov:0,status:'Compliant',source:'Recorded attestation — confirmed via FedRAMP environment (gov-api); not derived from any informal spreadsheet'};
+  const SHOW_NRQL='SHOW EVENT TYPES SINCE 1 day ago';
+  const CONS_NRQL="FROM NrConsumption SELECT sum(GigabytesIngested) AS 'GB' FACET usageMetric SINCE 1 week ago LIMIT MAX";
+  const ude='https://one.newrelic.com/unified-data-exploration/home?account='+INGEST.account+'&duration=2592000000';
+  const sbadge=s=>s==='Compliant'?badge(S.OK):(s==='Not set to gov endpoints'||s==='Not Onboarded')?badge(S.BAD):badge(S.MAN);
+  const rows=INGEST.facets.map(([m,gb])=>{const mm=metricMap[m]||[m,'— review manually'];const pct=(gb/INGEST.total*100);return '<tr><td>'+mm[0]+'<div class="muted" style="font-size:11px">'+m+'</div></td><td class="mono">'+gb.toFixed(2)+'</td><td class="mono">'+pct.toFixed(1)+'%</td><td class="mono" style="color:var(--teal)">'+mm[1]+'</td></tr>';}).join('');
+  document.getElementById('view-wayfinder').innerHTML=`
+    <h2 class="section">Ingest Coverage &amp; Account Routing <span class="pill">live · read-only</span></h2>
+    <p class="sub">What telemetry this account ingests (live via NRQL) and which FedRAMP endpoint each type must use, plus the account's FedRAMP routing status. Example data: account <strong>${INGEST.account}</strong> — ${INGEST.name}.</p>
+
+    <div class="panel" style="margin-bottom:18px"><div class="ph"><strong>Account FedRAMP routing status</strong><div class="spacer"></div>${sbadge(STATUS.status)}</div>
+      <div style="padding:14px">
+        <div class="kv" style="grid-template-columns:210px 1fr">
+          <span class="kk">FedRAMP entitlement on org</span><span>${STATUS.entitlement}</span>
+          <span class="kk">On FedRAMP routing (yaml)</span><span>${STATUS.onYaml}</span>
+          <span class="kk">Non-gov traffic detected</span><span>${STATUS.nonGov} &middot; ${STATUS.percentNonGov}% non-gov</span>
+          <span class="kk">Source</span><span class="muted">${STATUS.source}</span>
+        </div>
+        <div class="note">Account-level FedRAMP / routing status is <strong>not customer-queryable</strong>, so it is shown here as read-only context derived from the running environment (a FedRAMP account reaches New Relic via the gov API). This tool does not let anyone mark or save a compliance status — it visualizes and exports; it never attests on New Relic's behalf. If New Relic later exposes a routing-status field, this card reads it live.</div>
+      </div></div>
+
+    <div class="panel"><div class="ph"><strong>Ingest coverage by data type</strong><div class="spacer"></div><span class="muted" style="font-size:12px">${INGEST.total.toFixed(1)} GB / ${INGEST.days} days</span></div>
+      <table><thead><tr><th>Data type</th><th>GB (7d)</th><th>% of ingest</th><th>Required FedRAMP endpoint</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    <div class="note">Every data type above must ship to its gov-* endpoint. In a FedRAMP-routed account routing enforces this; the table confirms <em>what</em> is flowing so no data type is overlooked — the gap the per-agent tabs can't see.</div>
+
+    <div class="panel" style="margin:16px 0"><div class="ph"><strong>Run these yourself</strong></div><div style="padding:14px">
+      <div class="note" style="margin-top:0">1 — What data types are reporting:</div>
+      <pre>${SHOW_NRQL}</pre>
+      <div class="note">2 — Ingest volume by data type (drives the table above):</div>
+      <pre>${CONS_NRQL}</pre>
+      <div class="toolbar"><span class="muted" style="font-size:12px">Run in the account being audited</span><div class="spacer" style="flex:1"></div><button class="btn" id="copyShow">⧉ Copy #1</button><button class="btn" id="copyCons">⧉ Copy #2</button><a class="btn" href="${ude}" target="_blank" rel="noopener">Open Query Builder ↗</a></div>
+      <div class="note">Shipped nerdlet runs these via the nr1 <span class="mono">NrqlQuery</span> component (no egress) and maps each usageMetric to its gov endpoint automatically.</div>
+    </div></div>
+
+`;
+  document.getElementById('copyShow').onclick=()=>{try{navigator.clipboard&&navigator.clipboard.writeText(SHOW_NRQL);}catch(e){}toast('Query #1 copied.');};
+  document.getElementById('copyCons').onclick=()=>{try{navigator.clipboard&&navigator.clipboard.writeText(CONS_NRQL);}catch(e){}toast('Query #2 copied.');};
+}
+
+/* ---------- shell interactions ---------- */
+function renderAll(){computeApm();renderTabs();show();renderSummary();renderApm();renderInfra();renderBrowser();renderWayfinder();}
+function openDrawer(){document.getElementById('drawerBg').classList.add('open');document.getElementById('drawer').classList.add('open');}
+function closeDrawer(){document.getElementById('drawerBg').classList.remove('open');document.getElementById('drawer').classList.remove('open');}
+document.getElementById('drawerClose').onclick=closeDrawer;document.getElementById('drawerBg').onclick=closeDrawer;
+let toastT;function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#12303f;border:1px solid #1f5066;color:#cfe8f6;padding:10px 16px;border-radius:8px;font-size:13px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5)';document.body.appendChild(t);}t.textContent=msg;t.style.opacity='1';clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity='0',3200);}
+
+// account menu
+function renderAcctMenu(){
+  const m=document.getElementById('acctMenu');
+  m.innerHTML=`<label><input type="checkbox" id="allAcct" ${selectedAccounts.size===ACCOUNTS.length?'checked':''}> <strong>All accessible accounts</strong></label><div style="height:1px;background:var(--border);margin:4px 0"></div>`+
+    ACCOUNTS.map(a=>`<label><input type="checkbox" data-acct="${a.id}" ${selectedAccounts.has(a.id)?'checked':''}> ${a.name} <span class="muted" style="margin-left:auto;font-size:11px">${a.id}</span></label>`).join('');
+  m.querySelector('#allAcct').onchange=e=>{selectedAccounts=e.target.checked?new Set(ACCOUNTS.map(a=>a.id)):new Set();acctChanged();};
+  m.querySelectorAll('input[data-acct]').forEach(cb=>cb.onchange=()=>{const id=+cb.dataset.acct;cb.checked?selectedAccounts.add(id):selectedAccounts.delete(id);acctChanged();});
+}
+function acctChanged(){document.getElementById('acctLabel').textContent=selectedAccounts.size===ACCOUNTS.length?('All ('+ACCOUNTS.length+')'):(selectedAccounts.size+' selected');renderAcctMenu();renderAll();}
+document.getElementById('acctBtn').onclick=e=>{e.stopPropagation();document.getElementById('acctMenu').classList.toggle('open');};
+document.getElementById('exportBtn').onclick=e=>{e.stopPropagation();document.getElementById('exportMenu').classList.toggle('open');};
+document.body.addEventListener('click',()=>{document.getElementById('acctMenu').classList.remove('open');document.getElementById('exportMenu').classList.remove('open');});
+document.getElementById('acctMenu').onclick=e=>e.stopPropagation();
+document.querySelectorAll('#exportMenu .mi').forEach(mi=>mi.onclick=()=>{
+  if(mi.dataset.export==='apm-csv'){
+    const csv=serializeCsv(apmInstanceRows,[{key:'accountId',label:'account_id'},{key:'appName',label:'app_name'},{key:'language',label:'language'},{key:'guid',label:'guid'},{key:'instanceHost',label:'instance_host'},{key:'instanceId',label:'instance_id'},{key:'collectorHostSetting',label:'collector_host_setting'},{key:'hostSource',label:'host_source'},{key:'status',label:'compliance_status'},{key:'reason',label:'reason'}]);
+    download('apm_fedramp_audit-'+new Date().toISOString().slice(0,10)+'.csv',csv,'text/csv');
+  }else{
+    const payload={generatedAt:new Date().toISOString(),accounts:[...selectedAccounts],apm:{apps:apmAppRows,instances:apmInstanceRows},infra:infraState,browser:browserState,wayfinder};
+    download('fedramp_evidence-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2),'application/json');
+  }
+});
+
+// refresh -> animate APM progress
+document.getElementById('refreshBtn').onclick=()=>{
+  setAsOf();activeTab='apm';renderAll();
+  const fill=document.getElementById('apmFill'),lbl=document.getElementById('apmLbl');if(!fill)return;
+  const total=APM_RAW.filter(a=>selectedAccounts.has(a.accountId)).length, batches=Math.ceil(total/5);let b=0;
+  fill.style.width='8%';lbl.textContent='Discovering APM entities (entitySearch, paginated)…';
+  setTimeout(()=>{const iv=setInterval(()=>{b++;fill.style.width=(10+ (b/batches)*85)+'%';lbl.textContent='Fetching agent settings — batch '+b+'/'+batches+' (5 GUIDs each)…';if(b>=batches){clearInterval(iv);fill.style.width='100%';lbl.textContent='Done — '+total+' apps, '+apmInstanceRows.length+' instances classified.';}},420);},500);
+};
+
+let lastRefresh=null;
+function fmtAsOf(d){return d.toLocaleString(undefined,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});}
+function setAsOf(){lastRefresh=new Date();const el=document.getElementById('asOf');if(el)el.textContent='Data as of '+fmtAsOf(lastRefresh);}
+renderAcctMenu();setAsOf();renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# New Relic CLI local state
+.nr1/
+
+# Build output
+dist/
+build/
+
+# Test / coverage
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Env / secrets (never commit API keys or license keys)
+.env
+.env.*
+*.pem
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

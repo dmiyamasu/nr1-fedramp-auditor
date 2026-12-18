@@ -1,0 +1,6 @@
+{
+  "schemaType": "NERDLET",
+  "id": "fedramp-auditor",
+  "displayName": "FedRAMP Endpoint Compliance Auditor",
+  "description": "Five-tab auditor: Executive Summary, APM, Infrastructure, Browser, and Ingest Coverage."
+}
