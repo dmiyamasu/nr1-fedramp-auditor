@@ -90,7 +90,9 @@ export default function ApmAuditTab({ loading, apm, accountName }) {
           {rows.length === 0 && (
             <tr>
               <td colSpan={7} className="fra-muted" style={{ textAlign: 'center', padding: '24px' }}>
-                No rows match the current filter.
+                {src.length === 0
+                  ? 'No APM applications are reporting in the selected account(s).'
+                  : 'No rows match the current filter.'}
               </td>
             </tr>
           )}

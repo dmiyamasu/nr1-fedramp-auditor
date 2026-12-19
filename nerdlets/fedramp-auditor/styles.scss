@@ -121,4 +121,18 @@
   padding: 10px 14px; border-radius: 8px; font-size: 13px; margin: 8px 0 16px;
   background: #eef4fb; border: 1px solid #c7dcf2; color: #244b6b;
 }
+.fra-readiness {
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  margin: 10px 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fra-details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #8e9494;
+  margin: 8px 0;
+}
 .fra-pill { font-size: 11px; border: 1px solid var(--nr1-colors-border, #d5d7d7); border-radius: 20px; padding: 1px 8px; color: #8e9494; margin-left: 8px; }

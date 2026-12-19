@@ -62,24 +62,29 @@ export default function IngestCoverageTab({ loading, ingest, accountCount }) {
         Total {total.toFixed(1)} GB over 7 days across {accountCount} account(s).
       </div>
 
-      <HeadingText type={HeadingText.TYPE.HEADING_5}>Run these yourself</HeadingText>
-      <pre className="fra-pre">{EVENT_TYPES_NRQL}</pre>
-      <pre className="fra-pre">{INGEST_NRQL}</pre>
-      <div className="fra-toolbar">
-        <Button
-          type={Button.TYPE.NORMAL}
-          onClick={() => copy(EVENT_TYPES_NRQL).then((ok) => setCopyMsg(ok ? 'Event-types query copied.' : 'Copy blocked — select the query above and ⌘/Ctrl+C.'))}
-        >
-          Copy event-types query
-        </Button>
-        <Button
-          type={Button.TYPE.NORMAL}
-          onClick={() => copy(INGEST_NRQL).then((ok) => setCopyMsg(ok ? 'Ingest query copied.' : 'Copy blocked — select the query above and ⌘/Ctrl+C.'))}
-        >
-          Copy ingest query
-        </Button>
-        {copyMsg && <span className="fra-muted">{copyMsg}</span>}
-      </div>
+      <details className="fra-details">
+        <summary>How this is measured (NRQL)</summary>
+        <div className="fra-note" style={{ marginTop: 0 }}>
+          The table above is computed live from these queries — shown here for transparency and for pasting into Query Builder.
+        </div>
+        <pre className="fra-pre">{EVENT_TYPES_NRQL}</pre>
+        <pre className="fra-pre">{INGEST_NRQL}</pre>
+        <div className="fra-toolbar">
+          <Button
+            type={Button.TYPE.NORMAL}
+            onClick={() => copy(EVENT_TYPES_NRQL).then((ok) => setCopyMsg(ok ? 'Event-types query copied.' : 'Copy blocked — select the query above and ⌘/Ctrl+C.'))}
+          >
+            Copy event-types query
+          </Button>
+          <Button
+            type={Button.TYPE.NORMAL}
+            onClick={() => copy(INGEST_NRQL).then((ok) => setCopyMsg(ok ? 'Ingest query copied.' : 'Copy blocked — select the query above and ⌘/Ctrl+C.'))}
+          >
+            Copy ingest query
+          </Button>
+          {copyMsg && <span className="fra-muted">{copyMsg}</span>}
+        </div>
+      </details>
     </div>
   );
 }

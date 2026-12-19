@@ -9,11 +9,13 @@ import ApmAuditTab from './components/ApmAuditTab';
 import InfraAuditTab from './components/InfraAuditTab';
 import BrowserAuditTab from './components/BrowserAuditTab';
 import IngestCoverageTab from './components/IngestCoverageTab';
+import ReadinessBanner from './components/ReadinessBanner';
 
 import { auditApm } from './services/apmAuditService';
 import { auditInfra } from './services/infraAuditService';
 import { auditBrowser } from './services/browserAuditService';
 import { fetchIngestCoverage } from './services/ingestService';
+import { auditEntitlements } from './services/entitlementService';
 import { serializeCsv, serializeJson, triggerDownload, timestampedFilename } from './utils/exportUtils';
 
 const EMPTY = {
@@ -21,6 +23,7 @@ const EMPTY = {
   infra: { rows: [] },
   browser: { apps: [] },
   ingest: { rows: [], total: 0, eventTypes: [] },
+  entitlement: { perAccount: [], entitled: [], capableOnly: [], notEntitled: [], checked: 0 },
 };
 
 /**
@@ -107,13 +110,14 @@ export default class FedrampAuditorNerdlet extends React.Component {
     }
     this.setState({ loading: true, error: null });
     try {
-      const [apm, infra, browser, ingest] = await Promise.all([
+      const [apm, infra, browser, ingest, entitlement] = await Promise.all([
         auditApm({ accountIds: ids }),
         auditInfra({ accountIds: ids }),
         auditBrowser({ accountIds: ids }),
         this.mergeIngest(ids),
+        auditEntitlements({ accountIds: ids }),
       ]);
-      this.setState({ apm, infra, browser, ingest, loading: false, lastRefresh: new Date() });
+      this.setState({ apm, infra, browser, ingest, entitlement, loading: false, lastRefresh: new Date() });
     } catch (e) {
       this.setState({ loading: false, error: e.message });
     }
@@ -136,10 +140,11 @@ export default class FedrampAuditorNerdlet extends React.Component {
   };
 
   exportJson = () => {
-    const { apm, infra, browser, ingest, selectedIds, lastRefresh } = this.state;
+    const { apm, infra, browser, ingest, entitlement, selectedIds, lastRefresh } = this.state;
     const payload = {
       generatedAt: (lastRefresh || new Date()).toISOString(),
       accounts: selectedIds,
+      entitlement,
       apm,
       infra,
       browser,
@@ -153,7 +158,7 @@ export default class FedrampAuditorNerdlet extends React.Component {
   };
 
   render() {
-    const { accounts, selectedIds, loading, error, lastRefresh, apm, infra, browser, ingest } = this.state;
+    const { accounts, selectedIds, loading, error, lastRefresh, apm, infra, browser, ingest, entitlement } = this.state;
     return (
       <div className="fra-root">
         <AccountBar
@@ -172,6 +177,7 @@ export default class FedrampAuditorNerdlet extends React.Component {
             Error: {error}
           </div>
         )}
+        <ReadinessBanner loading={loading} entitlement={entitlement} apm={apm} ingest={ingest} />
         <Tabs defaultValue="summary">
           <TabsItem label="Executive Summary" value="summary">
             <ExecutiveSummaryTab
