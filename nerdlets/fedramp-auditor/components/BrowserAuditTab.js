@@ -11,7 +11,7 @@ export default function BrowserAuditTab({ loading, browser, accountName }) {
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const [results, setResults] = useState({});
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState('');
   if (loading) return <Spinner />;
 
   const apps = browser.apps || [];
@@ -42,14 +42,16 @@ export default function BrowserAuditTab({ loading, browser, accountName }) {
       <div className="fra-toolbar">
         <Button
           type={Button.TYPE.NORMAL}
-          onClick={() => {
-            copy(BROWSER_SNIPPET);
-            setCopied(true);
-          }}
+          onClick={() => copy(BROWSER_SNIPPET).then((ok) => setCopied(ok ? 'ok' : 'blocked'))}
         >
           Copy console snippet
         </Button>
-        {copied && <span className="fra-muted">Copied — paste into the live site&apos;s DevTools console.</span>}
+        {copied === 'ok' && (
+          <span className="fra-muted">Copied — paste into the live site&apos;s DevTools console.</span>
+        )}
+        {copied === 'blocked' && (
+          <span className="fra-muted">Copy blocked by the platform — select the snippet below and press ⌘/Ctrl+C.</span>
+        )}
       </div>
       <pre className="fra-pre" style={{ maxHeight: 160 }}>
         {BROWSER_SNIPPET}

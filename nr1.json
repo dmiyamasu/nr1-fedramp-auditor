@@ -1,6 +1,6 @@
 {
   "schemaType": "NERDPACK",
-  "id": "REPLACE_WITH_UUID_FROM_nr1_nerdpack_uuid",
+  "id": "1398324d-50aa-4ed2-9601-bba65425d0df",
   "displayName": "FedRAMP Endpoint Compliance Auditor",
   "description": "Client-side auditor that checks a New Relic account's APM, Infrastructure, and Browser telemetry for FedRAMP Moderate (Class C) endpoint compliance. Runs 100% in-browser with zero external egress."
 }

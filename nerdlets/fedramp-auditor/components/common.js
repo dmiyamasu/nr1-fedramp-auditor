@@ -28,11 +28,47 @@ export function counts(rows) {
   );
 }
 
-/** Copy text to clipboard (best-effort, no throw). */
+/**
+ * Copy text to the clipboard. Nerdlets run in a sandboxed iframe where the async
+ * Clipboard API is usually blocked by permissions policy, so try the legacy
+ * execCommand('copy') path first and fall back to the async API. Always resolves
+ * to a boolean (never throws, never leaves an unhandled rejection).
+ *
+ * @returns {Promise<boolean>} whether the copy succeeded.
+ */
 export function copy(text) {
+  // Legacy path — works inside the restricted nerdlet iframe.
   try {
-    if (navigator.clipboard) navigator.clipboard.writeText(text);
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, String(text).length);
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    if (ok) return Promise.resolve(true);
+  } catch (e) {
+    /* fall through to async API */
+  }
+  // Async fallback — swallow the rejection the sandbox may throw.
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(
+        () => true,
+        () => false
+      );
+    }
   } catch (e) {
     /* ignore */
   }
+  return Promise.resolve(false);
 }

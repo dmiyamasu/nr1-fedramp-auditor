@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Spinner, HeadingText, Button } from 'nr1';
 import { copy } from './common';
@@ -6,6 +6,7 @@ import { INGEST_NRQL, EVENT_TYPES_NRQL } from '../services/ingestService';
 
 /** Read-only ingest coverage: data types → required gov endpoint, + the queries. */
 export default function IngestCoverageTab({ loading, ingest, accountCount }) {
+  const [copyMsg, setCopyMsg] = useState('');
   if (loading) return <Spinner />;
   const rows = ingest.rows || [];
   const total = ingest.total || 0;
@@ -65,12 +66,19 @@ export default function IngestCoverageTab({ loading, ingest, accountCount }) {
       <pre className="fra-pre">{EVENT_TYPES_NRQL}</pre>
       <pre className="fra-pre">{INGEST_NRQL}</pre>
       <div className="fra-toolbar">
-        <Button type={Button.TYPE.NORMAL} onClick={() => copy(EVENT_TYPES_NRQL)}>
+        <Button
+          type={Button.TYPE.NORMAL}
+          onClick={() => copy(EVENT_TYPES_NRQL).then((ok) => setCopyMsg(ok ? 'Event-types query copied.' : 'Copy blocked — select the query above and ⌘/Ctrl+C.'))}
+        >
           Copy event-types query
         </Button>
-        <Button type={Button.TYPE.NORMAL} onClick={() => copy(INGEST_NRQL)}>
+        <Button
+          type={Button.TYPE.NORMAL}
+          onClick={() => copy(INGEST_NRQL).then((ok) => setCopyMsg(ok ? 'Ingest query copied.' : 'Copy blocked — select the query above and ⌘/Ctrl+C.'))}
+        >
           Copy ingest query
         </Button>
+        {copyMsg && <span className="fra-muted">{copyMsg}</span>}
       </div>
     </div>
   );
