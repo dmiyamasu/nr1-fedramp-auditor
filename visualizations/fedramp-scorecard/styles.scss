@@ -1,0 +1,35 @@
+.scorecard {
+  padding: 12px 14px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  height: 100%;
+  box-sizing: border-box;
+
+  &--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #8e9494;
+  }
+
+  &__badge {
+    display: inline-block;
+    margin: 8px 0 12px;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 12px;
+    border: 1px solid transparent;
+
+    &--ok { background: #e6f6ee; color: #0a6f46; border-color: #9bddbd; }
+    &--man { background: #fff6e0; color: #7a5a00; border-color: #f0d79a; }
+    &--bad { background: #fdecec; color: #8a1f1f; border-color: #f3b0b0; }
+  }
+
+  &__rows { display: flex; flex-direction: column; gap: 6px; }
+  &__row { display: flex; justify-content: space-between; gap: 12px; }
+  &__k { color: #8e9494; }
+  &__v { font-weight: 600; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  &__foot { margin-top: 12px; font-size: 11px; color: #8e9494; }
+}

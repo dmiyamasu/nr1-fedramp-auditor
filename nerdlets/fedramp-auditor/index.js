@@ -39,9 +39,12 @@ export default class FedrampAuditorNerdlet extends React.Component {
       loading: true,
       error: null,
       lastRefresh: null,
+      ingestSnapshot: null,
       ...EMPTY,
     };
   }
+
+  onIngestSnapshot = (snap) => this.setState({ ingestSnapshot: snap });
 
   componentDidMount() {
     this.loadAccounts();
@@ -140,7 +143,7 @@ export default class FedrampAuditorNerdlet extends React.Component {
   };
 
   exportJson = () => {
-    const { apm, infra, browser, ingest, entitlement, selectedIds, lastRefresh } = this.state;
+    const { apm, infra, browser, ingest, entitlement, ingestSnapshot, selectedIds, lastRefresh } = this.state;
     const payload = {
       generatedAt: (lastRefresh || new Date()).toISOString(),
       accounts: selectedIds,
@@ -149,6 +152,7 @@ export default class FedrampAuditorNerdlet extends React.Component {
       infra,
       browser,
       ingest,
+      ingestRoutingSnapshot: ingestSnapshot || null,
     };
     triggerDownload(
       timestampedFilename('fedramp_evidence', 'json'),
@@ -158,7 +162,7 @@ export default class FedrampAuditorNerdlet extends React.Component {
   };
 
   render() {
-    const { accounts, selectedIds, loading, error, lastRefresh, apm, infra, browser, ingest, entitlement } = this.state;
+    const { accounts, selectedIds, loading, error, lastRefresh, apm, infra, browser, ingest, entitlement, ingestSnapshot } = this.state;
     return (
       <div className="fra-root">
         <AccountBar
@@ -199,7 +203,13 @@ export default class FedrampAuditorNerdlet extends React.Component {
             <BrowserAuditTab loading={loading} browser={browser} accountName={this.accountName} />
           </TabsItem>
           <TabsItem label="Ingest Coverage" value="ingest">
-            <IngestCoverageTab loading={loading} ingest={ingest} accountCount={selectedIds.length} />
+            <IngestCoverageTab
+              loading={loading}
+              ingest={ingest}
+              accountCount={selectedIds.length}
+              ingestSnapshot={ingestSnapshot}
+              onIngestSnapshot={this.onIngestSnapshot}
+            />
           </TabsItem>
         </Tabs>
       </div>
