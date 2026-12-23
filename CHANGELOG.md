@@ -2,7 +2,13 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow semantic versioning.
 
-## [Unreleased] - v0.2 (planned)
+## [Unreleased]
+
+### Fixed (v0.1.1 candidate)
+
+- Opening the app with many accessible accounts (for example an enterprise or internal login) no longer audits all of them automatically. With more than 5 accounts, nothing is selected until the user chooses up to 25 and clicks Refresh audit.
+
+### Planned: v0.2
 
 Planning documents only; see `docs/iterations/v0.2/`.
 

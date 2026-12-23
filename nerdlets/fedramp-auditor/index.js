@@ -18,6 +18,10 @@ import { fetchIngestCoverage } from './services/ingestService';
 import { auditEntitlements } from './services/entitlementService';
 import { serializeCsv, serializeJson, triggerDownload, timestampedFilename } from './utils/exportUtils';
 
+// Accounts audited automatically on open, and the most allowed in one audit.
+const AUTO_RUN_MAX_ACCOUNTS = 5;
+const MAX_ACCOUNTS_PER_RUN = 25;
+
 const EMPTY = {
   apm: { instanceRows: [], appRows: [], summary: {} },
   infra: { rows: [] },
@@ -38,6 +42,7 @@ export default class FedrampAuditorNerdlet extends React.Component {
       selectedIds: [],
       loading: true,
       error: null,
+      notice: null,
       lastRefresh: null,
       ingestSnapshot: null,
       ...EMPTY,
@@ -65,7 +70,17 @@ export default class FedrampAuditorNerdlet extends React.Component {
           (res && res.actor && res.actor.accounts) ||
           [];
       const accounts = list.map((a) => ({ id: a.id, name: a.name }));
-      this.setState({ accounts, selectedIds: accounts.map((a) => a.id) }, this.runAudit);
+      if (accounts.length <= AUTO_RUN_MAX_ACCOUNTS) {
+        this.setState({ accounts, selectedIds: accounts.map((a) => a.id) }, this.runAudit);
+      } else {
+        // Many accounts (e.g. an enterprise or internal login): never audit them all by default.
+        this.setState({
+          accounts,
+          selectedIds: [],
+          loading: false,
+          notice: `You have access to ${accounts.length} accounts. Choose up to ${MAX_ACCOUNTS_PER_RUN} in the Accounts menu, then click Refresh audit.`,
+        });
+      }
     } catch (e) {
       this.setState({ loading: false, error: e.message });
     }
@@ -111,7 +126,14 @@ export default class FedrampAuditorNerdlet extends React.Component {
       this.setState({ loading: false, lastRefresh: new Date(), ...EMPTY });
       return;
     }
-    this.setState({ loading: true, error: null });
+    if (ids.length > MAX_ACCOUNTS_PER_RUN) {
+      this.setState({
+        loading: false,
+        error: `${ids.length} accounts selected. Select ${MAX_ACCOUNTS_PER_RUN} or fewer per audit to keep queries fast and within API limits.`,
+      });
+      return;
+    }
+    this.setState({ loading: true, error: null, notice: null });
     try {
       const [apm, infra, browser, ingest, entitlement] = await Promise.all([
         auditApm({ accountIds: ids }),
@@ -162,7 +184,7 @@ export default class FedrampAuditorNerdlet extends React.Component {
   };
 
   render() {
-    const { accounts, selectedIds, loading, error, lastRefresh, apm, infra, browser, ingest, entitlement, ingestSnapshot } = this.state;
+    const { accounts, selectedIds, loading, error, notice, lastRefresh, apm, infra, browser, ingest, entitlement, ingestSnapshot } = this.state;
     return (
       <div className="fra-root">
         <AccountBar
@@ -179,6 +201,11 @@ export default class FedrampAuditorNerdlet extends React.Component {
         {error && (
           <div className="fra-banner" style={{ background: '#fdecec', borderColor: '#f3b0b0', color: '#a11' }}>
             Error: {error}
+          </div>
+        )}
+        {notice && (
+          <div className="fra-banner" style={{ background: '#eef4fb', borderColor: '#c7dcf2', color: '#244b6b' }}>
+            {notice}
           </div>
         )}
         <ReadinessBanner loading={loading} entitlement={entitlement} apm={apm} ingest={ingest} />
