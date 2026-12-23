@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FedRAMP Endpoint Auditor v0.2 - UX mockups (synthetic data)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Palette from the New Relic Brand Playbook v1.0: Green #1CE783, System Black #080F11, Bright White #FDFCF0,
+     System White #F1F0E4, Space Gray #888C8D, tints Green 1 #AAF2CE, Ember 1 #F7D354, Magenta 1 #ECAAD3.
+     Fonts per playbook (Inter body, Mona Sans Condensed headlines, Geist Mono labels) are NOT embedded here; fallbacks used.
+     Secondary text uses a derived dark neutral because Space Gray fails WCAG AA for text. */
+  :root { --black:#080f11; --white:#fdfcf0; --sysw:#f1f0e4; --gray:#888c8d; --green:#1ce783; --green1:#aaf2ce; --ember1:#f7d354; --mag1:#ecaad3;
+          --mute:#4b5557; --line:#cfcdbd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--black); background:var(--sysw); }
+  h1,h2,h3 { font-family:"Mona Sans Condensed","Mona Sans",Inter,ui-sans-serif,system-ui,sans-serif; letter-spacing:.005em; }
+  h2 { margin:0 0 6px; font-size:21px; font-weight:800; } h3 { margin:0 0 6px; font-size:16px; font-weight:800; }
+  code, pre, .mono { font-family:"Geist Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; }
+  a { color:var(--black); text-decoration:underline; text-decoration-color:var(--green); text-decoration-thickness:2px; text-underline-offset:2px; }
+  header.top { background:var(--black); color:var(--white); padding:10px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; border-bottom:3px solid var(--green); }
+  header.top b { font-size:15px; } header.top small { color:#c9c8b8; }
+  nav.views { display:flex; gap:2px; padding:8px 20px 0; background:var(--white); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav.views button { border:0; background:none; padding:8px 12px; font:inherit; cursor:pointer; border-bottom:3px solid transparent; color:var(--mute); }
+  nav.views button[aria-selected=true] { color:var(--black); border-color:var(--green); font-weight:700; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:3px solid var(--black); outline-offset:2px; }
+  main { padding:20px; max-width:1120px; margin:0 auto; }
+  .note { background:var(--white); border:1px solid var(--line); border-left:5px solid var(--green); border-radius:6px; padding:10px 14px; margin-bottom:16px; color:var(--mute); }
+  .card { background:var(--white); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:14px; }
+  p { margin:6px 0; } .mute { color:var(--mute); }
+  .btn { display:inline-block; border:1px solid var(--black); background:var(--white); color:var(--black); border-radius:6px; padding:7px 14px; font:inherit; cursor:pointer; text-decoration:none; }
+  .btn.primary { background:var(--green); border-color:var(--green); font-weight:700; }
+  .btn[disabled] { opacity:.45; cursor:default; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; } .col { flex:1 1 280px; }
+  table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; font-family:"Geist Mono",ui-monospace,Menlo,monospace; }
+  /* status = tint fill + black text + symbol + words (never color alone) */
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:700; color:var(--black); }
+  .ok { background:var(--green1); } .ok::before { content:"\2713  "; }
+  .man { background:var(--ember1); } .man::before { content:"!  "; }
+  .bad { background:var(--mag1); } .bad::before { content:"\2715  "; }
+  .wait { background:var(--sysw); border:1px solid var(--black); } .wait::before { content:"\25F7  "; }
+  .steps { display:flex; margin:0 0 16px; padding:0; list-style:none; flex-wrap:wrap; }
+  .steps li { flex:1 1 110px; padding:8px 10px; border-top:4px solid var(--line); color:var(--mute); font-size:12px; }
+  .steps li.done { border-color:var(--black); color:var(--black); } .steps li.cur { border-color:var(--green); color:var(--black); font-weight:700; }
+  .banner { border:1px dashed var(--gray); border-radius:6px; padding:8px 12px; background:var(--sysw); font-size:13px; margin-bottom:12px; }
+  .rail { display:flex; gap:16px; } .rail aside { flex:0 0 190px; } .rail aside div { padding:8px 10px; border-radius:6px; }
+  .rail aside .grp { font-size:11px; text-transform:uppercase; color:var(--mute); margin-top:8px; padding:4px 10px; font-family:"Geist Mono",ui-monospace,monospace; }
+  .rail aside .sel { background:var(--black); color:var(--white); font-weight:700; } .rail section { flex:1; min-width:0; }
+  .tabs { display:flex; gap:2px; border-bottom:2px solid var(--black); margin-bottom:10px; flex-wrap:wrap; } .tabs span { padding:7px 12px; color:var(--mute); } .tabs span.sel { background:var(--black); color:var(--white); font-weight:700; border-radius:6px 6px 0 0; }
+  .report { background:#fff; border:1px solid var(--line); max-width:780px; margin:0 auto; padding:32px 40px; }
+  .report .big { font-family:"Mona Sans Condensed","Mona Sans",Inter,sans-serif; font-size:30px; font-weight:800; margin:6px 0; }
+  .prelim { background:var(--ember1); border:2px solid var(--black); border-radius:6px; padding:10px 14px; font-weight:700; margin:10px 0; }
+  .contact { border:2px solid var(--black); border-left:8px solid var(--green); border-radius:8px; padding:12px 16px; margin:16px 0; background:#fff; }
+  .field { margin:10px 0; } .field label { display:block; font-weight:600; margin-bottom:3px; } .field input, .field textarea, .field select { width:100%; padding:7px 9px; border:1px solid var(--gray); border-radius:6px; font:inherit; background:#fff; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+  .opt { border:1px solid var(--line); border-radius:8px; padding:12px; background:var(--white); } .opt.rec { border:2px solid var(--black); }
+  .tag { font-size:11px; font-weight:700; background:var(--green); color:var(--black); padding:1px 7px; border-radius:4px; text-transform:uppercase; }
+  .tour { border:2px solid var(--black); border-radius:8px; padding:12px 14px; background:var(--white); max-width:400px; margin:10px 0; box-shadow:0 6px 18px rgba(0,0,0,.18); }
+  .acts { margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .acts .skip { margin-left:auto; }
+  .spot { outline:4px solid var(--green); outline-offset:4px; border-radius:6px; }
+  .prog { height:8px; background:#e2e0cf; border-radius:4px; overflow:hidden; } .prog i { display:block; height:100%; background:var(--green); }
+  pre.mail { background:var(--sysw); border:1px solid var(--line); border-radius:6px; padding:10px 12px; white-space:pre-wrap; line-height:1.55; margin:6px 0; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--black); color:var(--white); padding:8px 16px; border-radius:6px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:9; }
+  .toast.show { opacity:1; }
+  .seg { margin:0 0 12px; } .seg button { border:1px solid var(--black); background:var(--white); padding:5px 12px; font:inherit; cursor:pointer; margin-right:-1px; }
+  .seg button:first-of-type { border-radius:6px 0 0 6px; } .seg button:last-of-type { border-radius:0 6px 6px 0; }
+  .seg button[aria-pressed=true] { background:var(--black); color:var(--white); }
+  .lanes { display:grid; grid-template-columns:110px 1fr; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--white); }
+  .lanes > div { padding:10px 12px; border-bottom:1px solid var(--line); } .lanes .lbl { background:var(--sysw); font-weight:700; }
+  .lanes > div:nth-last-child(-n+2) { border-bottom:0; }
+  .chk { list-style:none; margin:8px 0; padding:0; }
+  .chk li { display:flex; gap:12px; padding:8px 0 16px; position:relative; align-items:flex-start; }
+  .chk li:last-child { padding-bottom:8px; }
+  /* connector: runs from this step's node to the next. Solid = path already traveled; dashed = path ahead; dotted = skipped. Pattern differs, not just color. */
+  .chk li:not(:last-child)::after { content:""; position:absolute; left:11px; top:34px; bottom:-8px; border-left:3px solid var(--black); }
+  .chk li.cur:not(:last-child)::after, .chk li.lock:not(:last-child)::after { border-left:3px dashed var(--gray); }
+  .chk li.skip:not(:last-child)::after { border-left:3px dotted var(--gray); }
+  .sr { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  .chk .ic { position:relative; z-index:1; flex:0 0 24px; height:24px; border-radius:50%; border:2px solid var(--black); text-align:center; font-weight:700; line-height:20px; font-size:12px; background:#fff; }
+  .chk .done .ic { background:var(--green); } .chk .cur .ic { background:var(--ember1); } .chk .lock .ic { border-style:dashed; color:var(--mute); } .chk .skip .ic { border-style:dotted; }
+  .chk .who { font-size:11px; font-family:"Geist Mono",ui-monospace,monospace; color:var(--mute); text-transform:uppercase; }
+  .next { border:2px solid var(--black); border-left:8px solid var(--green); border-radius:8px; padding:12px 16px; background:#fff; margin:10px 0; }
+  .tl { list-style:none; margin:6px 0; padding:0 0 0 14px; border-left:2px solid var(--black); } .tl li { margin:0 0 8px; padding-left:10px; position:relative; }
+  .tl li::before { content:""; position:absolute; left:-20px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--green); border:2px solid var(--black); }
+  .link { background:var(--sysw); border:1px solid var(--line); border-radius:6px; padding:6px 10px; word-break:break-all; }
+  .hidden { display:none !important; }
+  @media print { header.top, nav.views, .note, .noprint { display:none; } .report { border:0; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <b>FedRAMP Endpoint Auditor v0.2</b>
+  <small>UX mockups for review. Static, synthetic data (fake accounts and people). Nothing here reads a real New Relic account.</small>
+</header>
+<nav class="views" role="tablist" aria-label="Mockup screens">
+  <button role="tab" aria-selected="true" data-v="home">1. Home</button>
+  <button role="tab" aria-selected="false" data-v="wizard">2. Wizard</button>
+  <button role="tab" aria-selected="false" data-v="layouts">3. Layout options A / B / C</button>
+  <button role="tab" aria-selected="false" data-v="workspace">4. Audit workspace (waiting on others)</button>
+  <button role="tab" aria-selected="false" data-v="request">5. Request email</button>
+  <button role="tab" aria-selected="false" data-v="report">6. Report</button>
+  <button role="tab" aria-selected="false" data-v="source">7. Data source</button>
+  <button role="tab" aria-selected="false" data-v="tour">8. Tour</button>
+</nav>
+<main>
+
+<!-- 1 HOME -->
+<section id="v-home">
+  <div class="note"><b>Home.</b> Opens on saved audits. Audits that still need something from the user are flagged here, so nothing is forgotten between days. <b>Tour rule:</b> the tour starts automatically for any user with no saved audit.</div>
+  <div class="seg noprint" role="group" aria-label="Preview as"><span class="mute">Preview as: </span>
+    <button id="pf" aria-pressed="false">First-time user (no saved audits)</button><button id="pr" aria-pressed="true">Returning user</button></div>
+
+  <div id="tourStart" class="hidden tour" role="dialog" aria-label="Tour">
+    <b>Welcome. Take a 2-minute tour before your first audit?</b>
+    <p class="mute">It starts automatically until you save your first audit. Skip it now and reopen it any time from "Take the tour".</p>
+    <div class="acts"><button class="btn primary" data-goto="tour">Start tour</button><button class="btn skip" id="skipTour">Skip for now</button></div>
+  </div>
+
+  <div id="waitingBanner" class="next">
+    <b>1 audit is waiting on your account team.</b> Request sent Dec 18 (4 days ago). <a href="#" data-goto="workspace">Open "Quarterly endpoint check, Q4"</a>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <div><h2>Saved audits</h2><p class="mute">Each is a frozen copy of what the tool saw when it ran. Generated by this tool, not an attestation by New Relic.</p></div>
+      <div><a href="#" data-goto="tour">Take the tour</a> &nbsp; <button class="btn primary" data-goto="wizard">New audit</button></div>
+    </div>
+    <table id="auditTable">
+      <tr><th>Name</th><th>Run on</th><th>Accounts</th><th>Status</th><th></th></tr>
+      <tr><td>Quarterly endpoint check, Q4</td><td>Dec 18, 2026 14:05 ET</td><td>2</td><td><span class="pill wait">Preliminary: waiting on account team</span></td><td><a href="#" data-goto="workspace">Open</a></td></tr>
+      <tr><td>Pre-ATO review</td><td>Nov 30, 2026 09:12 ET</td><td>1</td><td><span class="pill ok">Complete</span></td><td><a href="#">Open</a></td></tr>
+    </table>
+    <div id="emptyState" class="hidden"><p><b>No saved audits yet.</b> This tool reads your New Relic accounts and checks whether your agents and data are sent to FedRAMP endpoints. It never changes anything in New Relic.</p></div>
+  </div>
+</section>
+
+<!-- 2 WIZARD -->
+<section id="v-wizard" class="hidden">
+  <div class="note"><b>Wizard.</b> The wizard ends at "Save". Everything that depends on other people happens afterward, in the audit workspace (screen 4), so the wizard never has to stay open for days.</div>
+  <ol class="steps" id="steps"></ol>
+  <div class="card" id="wizbody"></div>
+  <div class="row noprint" style="justify-content:space-between">
+    <button class="btn" id="back">Back</button><button class="btn primary" id="next">Next</button>
+  </div>
+</section>
+
+<!-- 3 LAYOUTS -->
+<section id="v-layouts" class="hidden">
+  <div class="note"><b>Layout decision (Dec 23): B selected.</b> A is not chosen, but its source banner is kept on every evidence page. C (single scrolling report) is kept as a possible later stretch goal. All three are shown for reference.</div>
+  <div class="seg noprint" role="group" aria-label="Layout"><button data-lay="A" aria-pressed="false">A. Overview + source tabs</button><button data-lay="B" aria-pressed="true">B. Findings + Evidence (selected)</button><button data-lay="C" aria-pressed="false">C. Single scroll (stretch, later)</button></div>
+  <div class="card" id="layBody"></div>
+  <div class="opts">
+    <div class="opt"><h3>A. Overview + source tabs</h3><p class="mute">Not chosen. Weak at "what do I fix first". Its source banner is reused in B.</p></div>
+    <div class="opt rec"><span class="tag">Selected</span><h3>B. Findings + Evidence</h3><p class="mute">Splits "what should I act on" from "how do I know". Best for both personas; uses more width.</p></div>
+    <div class="opt"><h3>C. Single scrolling report</h3><p class="mute">Possible later stretch goal as a read-only "report view". Good for reading; poor for exploring hundreds of rows.</p></div>
+  </div>
+</section>
+
+<!-- 4 WORKSPACE -->
+<section id="v-workspace" class="hidden">
+  <div class="note"><b>Audit workspace.</b> Where a saved audit lives while other people are involved. It always answers: <i>what state is this in, what is the one thing I do next, and what is not finished.</i> Use the switcher to see each state. Results are never edited; the account-team file is added as a separate, dated attachment.</div>
+  <div class="seg noprint" role="group" aria-label="Preview state"><span class="mute">Preview state: </span>
+    <button data-ws="0" aria-pressed="true">1. Just saved</button><button data-ws="1" aria-pressed="false">2. Request sent, waiting</button><button data-ws="2" aria-pressed="false">3. File attached</button><button data-ws="3" aria-pressed="false">Alt: not needed</button></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><h2>Quarterly endpoint check, Q4</h2><p class="mute">2 accounts &middot; run Dec 18, 2026 14:05 ET &middot; by A. Admin</p></div>
+      <div id="wsChip"></div>
+    </div>
+    <div id="wsNext"></div>
+    <div class="row">
+      <div class="col" style="flex:2 1 420px">
+        <h3>Progress</h3>
+        <p class="mute">Who does each step, and what is still open.</p>
+        <ol class="chk" id="wsChecklist"></ol>
+      </div>
+      <div class="col">
+        <h3>Reports from this audit</h3>
+        <div id="wsReports"></div>
+        <h3 style="margin-top:14px">Link to this audit</h3>
+        <div class="link mono" id="permalink">https://one.newrelic.com/launcher/&lt;nerdpack-id&gt;.&lt;launcher-id&gt;?launcher=&lt;audit id only&gt;</div>
+        <p class="mute">Opens this audit for you. Others can open the link but only see audits they have access to. The link holds an ID, never results.</p>
+        <button class="btn" id="copyLink">Copy link</button> <span id="copiedLink" class="mute"></span>
+      </div>
+    </div>
+    <div id="wsFile"></div>
+    <h3 style="margin-top:14px">Activity</h3>
+    <ul class="tl" id="wsTimeline"></ul>
+    <p class="mute">"Request sent" and "File received" are recorded when you tell us. This tool cannot see your email.</p>
+  </div>
+  <div class="card">
+    <h3>Whole process, both lanes</h3>
+    <p class="mute">Shown once, in "What happens next" at the end of the wizard and here. Nine real-world steps collapse into the seven above because the account team's three steps are one "waiting" step for you.</p>
+    <div class="lanes">
+      <div class="lbl">You</div><div>1 Run and save &rarr; 2 Send the request &rarr; <b>wait</b> &rarr; 5 Attach the file &rarr; 6 View the final report &rarr; 7 Export &rarr; 8 Share with leadership</div>
+      <div class="lbl">Account team</div><div>3 Receives the request &rarr; 4 Prepares the file &rarr; emails it to you (account executive stays copied throughout)</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 REQUEST -->
+<section id="v-request" class="hidden">
+  <div class="note"><b>Request email.</b> Prefilled in your own email app; the tool sends nothing. The account executive is always copied. The audit reference lets the account team's file match this audit when you attach it.</div>
+  <div class="card" style="max-width:780px">
+    <h2>Request API &amp; OpenTelemetry data from your account team</h2>
+    <p>Data sent by the Metric, Event, Log and Trace APIs, OpenTelemetry (OTLP), and integrations that use them cannot be checked from inside your account. Your account team can check it and send you a file to attach here.</p>
+    <div class="row">
+      <div class="field col"><label for="ae">Your account executive (AE) email, copied on every request</label><input id="ae" value="alex.example@example.com"></div>
+      <div class="field col"><label for="sc">Solutions consultant or TSM email (optional)</label><input id="sc" value="sam.example@example.com"></div>
+    </div>
+    <p><b>Preview</b></p>
+    <pre class="mail" id="mailPreview"></pre>
+    <p class="mute">Includes account IDs and names, audit name and time, data volumes by type, and a link back to your audit. Never includes license keys, API keys, or per-application lists.</p>
+    <p class="noprint"><a class="btn primary" id="mailto" href="#">Open in my email app</a> <button class="btn" id="copyMail">Copy request text</button> <span id="copied" class="mute"></span></p>
+    <p class="mute">If the link does not open an email, use "Copy request text". Very long account lists switch to copy-only. After you send it, come back and choose "I sent it" so the audit shows it is waiting.</p>
+  </div>
+</section>
+
+<!-- 6 REPORT -->
+<section id="v-report" class="hidden">
+  <div class="note noprint"><b>Report.</b> What the executive receives; a self-contained file with no login needed. Switch between the report sent early (Preliminary) and after the account-team file is attached (Complete). Print this page to see the PDF version.</div>
+  <div class="seg noprint" role="group" aria-label="Report revision"><button data-rep="p" aria-pressed="true">Report 1: Preliminary</button><button data-rep="c" aria-pressed="false">Report 2: Complete</button><button data-rep="n" aria-pressed="false">Alt: closed without the data</button></div>
+  <article class="report" id="repBody"></article>
+</section>
+
+<!-- 7 SOURCE -->
+<section id="v-source" class="hidden">
+  <div class="note">Opened from "Data source details" on any table or tile. Customer-visible; the committed dictionary lists only customer-accessible sources.</div>
+  <div class="card" style="max-width:660px">
+    <h2>Data source: APM status</h2>
+    <table>
+      <tr><th style="width:36%">Field</th><th>Value</th></tr>
+      <tr><td>Shown in</td><td>Evidence &rarr; APM &rarr; Status column; CSV column <code>compliance_status</code></td></tr>
+      <tr><td>Source type</td><td>NRQL, <b>not listed in the public data dictionary</b> (checked Dec 22, 2026)</td></tr>
+      <tr><td>Event / attribute</td><td><code>ApplicationAgentContext</code> / <code>fedramp</code> (boolean)</td></tr>
+      <tr><td>Query</td><td><code>FROM ApplicationAgentContext SELECT latest(fedramp) ... FACET appName, instanceName, entity.guid SINCE 1 day ago</code></td></tr>
+      <tr><td>Runs</td><td>In your session, as you, through the New Relic SDK. No external calls.</td></tr>
+      <tr><td>Rule</td><td>true = FedRAMP endpoint; false = commercial endpoint; missing = could not verify. An application passes only if every instance passes.</td></tr>
+      <tr><td>Fallback</td><td>NerdGraph application instance settings, collector host</td></tr>
+      <tr><td>Never shown</td><td>License keys</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 8 TOUR -->
+<section id="v-tour" class="hidden">
+  <div class="note"><b>Tour.</b> Five stops. Starts automatically for users with no saved audit; "Skip for now" silences it for this session only; "Take the tour" is always available. Teaches what to do and what to have ready; never explains compliance.</div>
+  <div class="card"><div id="tourTarget" class="field"></div><div class="tour" id="tourCard" role="dialog" aria-live="polite"></div></div>
+</section>
+
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+  var views=['home','wizard','layouts','workspace','request','report','source','tour'];
+  function $(id){return document.getElementById(id);}
+  function show(v){
+    document.querySelectorAll('nav.views button').forEach(function(x){x.setAttribute('aria-selected', x.dataset.v===v?'true':'false');});
+    views.forEach(function(n){$('v-'+n).classList.toggle('hidden', n!==v);});
+    if(v==='tour') drawTour(); if(v==='request') drawMail(); if(v==='workspace') drawWs(); if(v==='report') drawRep(); if(v==='layouts') drawLay();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('nav.views button').forEach(function(b){ b.addEventListener('click',function(){show(b.dataset.v);}); });
+  var toastEl=$('toast'), tt;
+  function toast(m){ toastEl.textContent=m; toastEl.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){toastEl.classList.remove('show');},2000); }
+  function copyText(t){ var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); var ok=false; try{ok=document.execCommand('copy');}catch(e){} document.body.removeChild(ta); return ok; }
+  document.addEventListener('click',function(e){
+    var g=e.target.closest('[data-goto]');
+    if(g){ e.preventDefault(); show(g.dataset.goto); return; }
+    var a=e.target.closest('a[href="#"]');
+    if(a && a.id!=='mailto'){ e.preventDefault(); toast('Not wired in this mockup'); }
+  });
+
+  /* ---- Home ---- */
+  var first=false, skipped=false;
+  function drawHome(){
+    $('pf').setAttribute('aria-pressed', first); $('pr').setAttribute('aria-pressed', !first);
+    $('auditTable').classList.toggle('hidden', first); $('waitingBanner').classList.toggle('hidden', first);
+    $('emptyState').classList.toggle('hidden', !first); $('tourStart').classList.toggle('hidden', !(first && !skipped));
+  }
+  $('pf').onclick=function(){first=true; skipped=false; drawHome();};
+  $('pr').onclick=function(){first=false; drawHome();};
+  $('skipTour').onclick=function(){skipped=true; drawHome(); toast('Skipped for this session. Use "Take the tour" any time.');};
+  drawHome();
+
+  /* ---- Wizard ---- */
+  var steps=[
+    {t:'Start', h:'<h2>Before you start</h2><p>This audit reads your New Relic accounts and checks where data is sent. It never changes anything in New Relic.</p><div class="row"><div class="col"><h3>You need</h3><p>Access to the accounts you want to audit. FedRAMP enabled on those accounts (we check). Agents that reported in the last 24 hours.</p></div><div class="col"><h3>Needs your account team</h3><p>Data sent by APIs, OpenTelemetry and integrations cannot be checked from inside your account. You can finish this audit now and add that data later; the tool keeps track.</p></div></div>'},
+    {t:'Accounts', h:'<h2>Choose accounts</h2><p class="mute">Only accounts you can access are listed.</p><table><tr><th></th><th>Account</th><th>FedRAMP</th></tr><tr><td><input type="checkbox" checked aria-label="Prod"></td><td>Sample Agency - Prod (1234567)</td><td><span class="pill ok">Enabled</span></td></tr><tr><td><input type="checkbox" checked aria-label="Dev"></td><td>Sample Agency - Dev (7654321)</td><td><span class="pill ok">Enabled</span></td></tr><tr><td><input type="checkbox" aria-label="Sandbox"></td><td>Sample Agency - Sandbox (1111111)</td><td><span class="pill man">Not enabled</span></td></tr></table>'},
+    {t:'Checks', h:'<h2>Choose checks</h2><div class="field"><label><input type="checkbox" checked> APM</label><span class="mute">Where each application sends data.</span></div><div class="field"><label><input type="checkbox" checked> Infrastructure</label><span class="mute">Hosts reporting. Endpoint must be confirmed manually.</span></div><div class="field"><label><input type="checkbox" checked> Browser</label><span class="mute">Lists apps. Optional manual check per app.</span></div><div class="field"><label><input type="checkbox" checked> API &amp; OpenTelemetry data</label><span class="mute">Data volume by type now. Routing confirmation comes from your account team later; this audit will show "waiting" until you attach their file.</span></div>'},
+    {t:'Describe', h:'<h2>Describe this audit</h2><div class="field"><label for="an">Audit name</label><input id="an" value="Quarterly endpoint check, Q4"></div><div class="field"><label for="ap">Purpose (optional)</label><textarea id="ap" rows="2">Pre-review check ahead of the January security review.</textarea></div><div class="row"><div class="field col"><label for="ae2">Your account executive (AE) email</label><input id="ae2" placeholder="name@example.com"><span class="mute">Copied on every request to your account team.</span></div><div class="field col"><label for="sc2">Solutions consultant or TSM email (optional)</label><input id="sc2" placeholder="name@example.com"></div></div>'},
+    {t:'Run', h:'<h2>Running</h2><table><tr><th>Check</th><th>Prod</th><th>Dev</th></tr><tr><td>Entitlement</td><td><span class="pill ok">Done</span></td><td><span class="pill ok">Done</span></td></tr><tr><td>APM</td><td><span class="pill ok">Done</span></td><td><span class="pill bad">Failed</span> <a href="#">Retry</a></td></tr><tr><td>Infrastructure</td><td><div class="prog"><i style="width:60%"></i></div></td><td>Waiting</td></tr></table><p class="mute">A failed row never hides the rest of the audit.</p>'},
+    {t:'Save & next steps', h:'<h2>Save and see what is next</h2><div class="banner"><b>Quarterly endpoint check, Q4</b> &middot; 2 accounts &middot; As of Dec 18, 2026 14:05 ET</div><p>4 applications need attention. 1 check failed and can be retried.</p><div class="next"><b>This audit is not finished yet.</b><p style="margin:4px 0">API &amp; OpenTelemetry data still needs your account team. Save now; the audit stays open in your list as <span class="pill wait">Preliminary: waiting on account team</span> until you add their file.</p><p class="mute" style="margin:4px 0">What happens next: you request the data, your account team prepares a file, you attach it, then you export a complete report.</p></div><button class="btn primary" data-goto="workspace">Save audit</button> <button class="btn" data-goto="report">Export preliminary report</button>'}
+  ];
+  var cur=0;
+  function drawWiz(){
+    $('steps').innerHTML=steps.map(function(s,i){return '<li class="'+(i<cur?'done':i===cur?'cur':'')+'">'+(i+1)+'. '+s.t+'</li>';}).join('');
+    $('wizbody').innerHTML=steps[cur].h;
+    $('back').disabled = cur===0; $('next').textContent = cur===steps.length-1 ? 'Done' : (cur===0?'Start':'Next');
+  }
+  $('back').onclick=function(){ if(cur>0){cur--;drawWiz();} };
+  $('next').onclick=function(){ if(cur<steps.length-1){cur++;drawWiz();} };
+  drawWiz();
+
+  /* ---- Layout options ---- */
+  var lay='B';
+  var apmTable='<table><tr><th>Application</th><th>Language</th><th>Agent</th><th>Instances</th><th>Status</th></tr><tr><td>orders-api</td><td>java</td><td>8.14.0</td><td>6</td><td><span class="pill ok">FedRAMP endpoint</span></td></tr><tr><td>billing-api</td><td>python</td><td>10.2.0</td><td>4</td><td><span class="pill bad">Commercial endpoint</span></td></tr><tr><td>legacy-batch</td><td>ruby</td><td>9.9.0</td><td>2</td><td><span class="pill man">Could not verify</span></td></tr></table>';
+  var srcBanner='<div class="banner"><b>Source:</b> APM &middot; event <code>ApplicationAgentContext</code>, attribute <code>fedramp</code> &middot; run as you in this session &middot; last 24 hours &middot; 2 accounts &middot; As of Dec 18, 2026 14:05 ET &nbsp; <a href="#" data-goto="source">Data source details</a></div>';
+  var attn='<table><tr><th>Application</th><th>Account</th><th>Why</th><th>Source</th></tr><tr><td>billing-api</td><td>Prod</td><td><span class="pill bad">Commercial endpoint</span> 2 of 4 instances</td><td><a href="#">APM</a></td></tr><tr><td>intake-worker</td><td>Prod</td><td><span class="pill bad">Commercial endpoint</span> 1 of 1 instance</td><td><a href="#">APM</a></td></tr><tr><td>citizen-portal</td><td>Dev</td><td><span class="pill bad">Commercial endpoint</span> 3 of 3 instances</td><td><a href="#">APM</a></td></tr></table>';
+  function drawLay(){
+    document.querySelectorAll('[data-lay]').forEach(function(b){b.setAttribute('aria-pressed', b.dataset.lay===lay);});
+    var head='<div class="banner"><b>Quarterly endpoint check, Q4</b> &middot; 2 accounts &middot; As of Dec 18, 2026 14:05 ET &middot; <span class="pill wait">Preliminary</span></div>';
+    var h='';
+    if(lay==='A'){
+      h=head+'<div class="tabs" role="tablist"><span class="sel">Overview</span><span>APM</span><span>Infrastructure</span><span>Browser</span><span>API &amp; OpenTelemetry data</span></div>'+
+        '<h3>Overview</h3><div class="row"><div class="col"><div class="opt"><b>3</b> need attention</div></div><div class="col"><div class="opt"><b>1</b> could not verify</div></div><div class="col"><div class="opt"><b>25</b> passed</div></div><div class="col"><div class="opt"><span class="pill wait">Waiting</span> API &amp; OpenTelemetry data</div></div></div>'+
+        '<h3 style="margin-top:14px">APM tab (what it looks like after clicking APM)</h3>'+srcBanner+apmTable;
+    } else if(lay==='B'){
+      h=head+'<div class="rail"><aside><div class="grp">Findings</div><div class="sel">Needs attention (3)</div><div>Could not verify (1)</div><div>Waiting on account team (1)</div><div class="grp">Evidence by source</div><div>APM</div><div>Infrastructure</div><div>Browser</div><div>API &amp; OpenTelemetry data</div><div class="grp">About</div><div>Scope and limits</div></aside>'+
+        '<section><h2>Needs attention</h2><p class="mute">Applications sending to a non-FedRAMP endpoint. Fix these first.</p>'+attn+'<h3 style="margin-top:14px">Evidence page (e.g. APM)</h3>'+srcBanner+apmTable+'</section></div>';
+    } else {
+      h=head+'<h3>1. Summary</h3><p>3 applications need attention, 1 could not be verified, 25 passed. API &amp; OpenTelemetry data is <span class="pill wait">waiting on account team</span>.</p>'+
+        '<h3>2. Needs attention</h3>'+attn+'<h3 style="margin-top:12px">3. APM</h3>'+srcBanner+apmTable+'<h3 style="margin-top:12px">4. Infrastructure, 5. Browser, 6. API &amp; OpenTelemetry data</h3><p class="mute">Each continues below in the same page, with its own source banner. Jump links at the top: Summary &middot; Needs attention &middot; APM &middot; Infrastructure &middot; Browser &middot; API &amp; OpenTelemetry &middot; Scope and limits.</p>';
+    }
+    $('layBody').innerHTML=h;
+  }
+  document.querySelectorAll('[data-lay]').forEach(function(b){b.onclick=function(){lay=b.dataset.lay; drawLay();};});
+
+  /* ---- Workspace ---- */
+  var ws=0;
+  var CHIP=[['wait','Preliminary: action needed'],['wait','Preliminary: waiting on account team'],['ok','Complete'],['man','Closed: API & OpenTelemetry data not verified']];
+  function drawWs(){
+    document.querySelectorAll('[data-ws]').forEach(function(b){b.setAttribute('aria-pressed', Number(b.dataset.ws)===ws);});
+    $('wsChip').innerHTML='<span class="pill '+CHIP[ws][0]+'">'+CHIP[ws][1]+'</span>';
+    var nx=[
+      '<div class="next"><b>Next: request API &amp; OpenTelemetry data from your account team.</b><p style="margin:4px 0">Your results so far are saved. You can export a Preliminary report now, or wait for the complete one.</p><div class="acts"><button class="btn primary" data-goto="request">Request by email</button><button class="btn" id="notNeeded">Not needed for this audit</button><button class="btn" data-goto="report">Export preliminary report</button></div></div>',
+      '<div class="next"><b>Waiting on your account team.</b> Request reported sent Dec 18 (4 days ago).<p style="margin:4px 0">Next: when the file arrives by email, attach it here. Timing depends on your account team.</p><div class="acts"><button class="btn primary" id="attach">Attach the file I received</button><button class="btn" data-goto="request">Send the request again</button><button class="btn" id="ics">Add calendar reminder</button><button class="btn" data-goto="report">Export preliminary report</button></div></div>',
+      '<div class="next"><b>Complete.</b> The account-team file (data as of Dec 21) is attached.<div class="acts"><button class="btn primary" data-goto="report">View final report</button><button class="btn" id="expF">Export report</button></div></div>',
+      '<div class="next"><b>Closed without API &amp; OpenTelemetry data.</b><p style="margin:4px 0">This audit may not be complete until your account team has validated that data. The report says so. You can request it at any time.</p><div class="acts"><button class="btn primary" data-goto="request">Request it now</button><button class="btn" data-goto="report">View report</button></div></div>'
+    ];
+    $('wsNext').innerHTML=nx[ws];
+    // checklist: [lane, text, state]
+    var s=function(a,b,c,d){return [a,b,c,d][ws];};
+    var items=[
+      ['You','Run the audit','done'],
+      ['You','Save the results','done'],
+      ['You','Send the request to your account team', s('cur','done','done','skip')],
+      ['Account team','Receives the request and prepares a file (you cannot see this step)', s('lock','cur','done','skip')],
+      ['You','Attach the file they email you', s('lock','lock','done','skip')],
+      [ 'You', ws===3 ? 'View the report (API &amp; OpenTelemetry data not verified)' : 'View the complete report', s('lock','lock','cur','cur')],
+      ['You','Export the report and share it with leadership (first check with your account team)', s('lock','lock','lock','lock')]
+    ];
+    $('wsChecklist').innerHTML=items.map(function(it){
+      var cls=it[2], ic={done:'\u2713',cur:'\u2192',lock:'',skip:'\u2013'}[cls];
+      var tag={cur:' &mdash; <b>'+(it[0]==='You'?'do this next':'waiting')+'</b>',skip:' &mdash; skipped',lock:'',done:''}[cls];
+      var sr={done:'Done. ',cur:'Current step. ',lock:'Not started. ',skip:'Skipped. '}[cls];
+      return '<li class="'+cls+'"'+(cls==='cur'?' aria-current="step"':'')+'><span class="ic" aria-hidden="true">'+ic+'</span><div><div class="who">'+it[0]+'</div><span class="sr">'+sr+'</span>'+it[1]+tag+'</div></li>';
+    }).join('');
+    var rep=[
+      '<div class="opt"><b>Report 1</b> <span class="pill wait">Preliminary</span><br><span class="mute">Self-service data only &middot; ID 9f3c1a</span><br><a href="#" data-goto="report">Open</a></div>',
+      '<div class="opt"><b>Report 1</b> <span class="pill wait">Preliminary</span><br><span class="mute">Self-service data only &middot; ID 9f3c1a</span><br><a href="#" data-goto="report">Open</a></div>',
+      '<div class="opt"><b>Report 1</b> <span class="pill wait">Preliminary</span> <span class="mute">ID 9f3c1a</span></div><div class="opt" style="margin-top:8px"><b>Report 2</b> <span class="pill ok">Complete</span><br><span class="mute">Includes account-team file &middot; ID 4be07d</span><br><a href="#" data-goto="report">Open</a></div>',
+      '<div class="opt"><b>Report 1</b> <span class="pill man">Not verified: API &amp; OpenTelemetry data</span><br><span class="mute">ID 9f3c1a</span><br><a href="#" data-goto="report">Open</a></div>'
+    ];
+    $('wsReports').innerHTML=rep[ws]+'<p class="mute">Earlier reports are kept and never changed. A new one is created when something is added.</p>';
+    var ev=['Dec 18 14:05 &mdash; Audit run (2 accounts)','Dec 18 14:07 &mdash; Saved','Dec 18 14:30 &mdash; Request marked as sent (by you)','Dec 21 09:15 &mdash; File received and attached (by you); data as of Dec 21','Dec 18 14:31 &mdash; Marked "not needed" (by you)'];
+    var list=[ev.slice(0,2), ev.slice(0,3), ev.slice(0,4), [ev[0],ev[1],ev[4]]][ws];
+    $('wsTimeline').innerHTML=list.slice().reverse().map(function(x){return '<li>'+x+'</li>';}).join('');
+    $('wsFile').innerHTML = ws===2 ? '<div class="banner" style="margin-top:12px"><b>File check before attaching</b><br><span class="pill ok">2 of 2 accounts match this audit</span> <span class="pill ok">Audit reference matches</span> <span class="pill man">File data is as of Dec 21; the audit ran Dec 18 (3 days apart). Both dates appear on the report.</span></div>' : '';
+    var nn=$('notNeeded'); if(nn) nn.onclick=function(){ws=3; drawWs(); toast('Marked not needed. The report will say so.');};
+    var at=$('attach'); if(at) at.onclick=function(){ws=2; drawWs(); toast('File checked and attached (mock).');};
+    var ic=$('ics'); if(ic) ic.onclick=function(){ makeIcs(); };
+    var ex=$('expF'); if(ex) ex.onclick=function(){ toast('Not wired in this mockup'); };
+  }
+  document.querySelectorAll('[data-ws]').forEach(function(b){b.onclick=function(){ws=Number(b.dataset.ws); drawWs();};});
+  $('copyLink').onclick=function(){ var ok=copyText('https://one.newrelic.com/launcher/<nerdpack-id>.<launcher-id>?launcher=<audit id only>'); $('copiedLink').textContent= ok?'Copied (placeholder link).':'Copy blocked here.'; };
+  function makeIcs(){
+    var d=new Date(Date.now()+5*864e5), p=function(n){return String(n).padStart(2,'0');};
+    var stamp=d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+'T140000Z';
+    var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FedRAMP Endpoint Auditor mock//EN','BEGIN:VEVENT','UID:mock-'+Date.now()+'@example.invalid','DTSTAMP:'+stamp,'DTSTART:'+stamp,'SUMMARY:Follow up: account-team FedRAMP data for Quarterly endpoint check, Q4','DESCRIPTION:Open the audit in New Relic and attach the file from your account team.','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    var a=document.createElement('a'); a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics); a.download='fedramp-audit-reminder.ics'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast('Reminder file downloaded (opens in your calendar app).');
+  }
+
+  /* ---- Request email ---- */
+  function mailParts(){
+    var ae=$('ae').value.trim(), sc=$('sc').value.trim();
+    var to=sc||ae, cc=sc?ae:'';
+    var subject='FedRAMP data request: Quarterly endpoint check, Q4 (accounts 1234567, 7654321)';
+    var body=['Hello,','',
+      'I ran a FedRAMP endpoint check in New Relic and need help confirming data I cannot verify from inside my accounts: data sent by the Metric, Event, Log and Trace APIs, OpenTelemetry (OTLP), and integrations that use them.','',
+      'Please run your internal endpoint review for the accounts below and email me the ingest-routing file (.csv) to attach to my audit.','',
+      'Organization: Sample Agency','Accounts:','  - 1234567 Sample Agency - Prod (FedRAMP entitlement: enabled)','  - 7654321 Sample Agency - Dev (FedRAMP entitlement: enabled)',
+      'Audit: Quarterly endpoint check, Q4 (run Dec 18, 2026 14:05 ET, auditor v0.2.0)','Audit reference: FA-9f3c1a (please include it in the file)',
+      'Audit link (for my reference): https://one.newrelic.com/launcher/<nerdpack-id>.<launcher-id>?launcher=<audit id>',
+      'Data types seen, last 7 days (GB): MetricsBytes 95, LoggingBytes 1280, TracingBytes 40, InfraIntegrationBytes 55','',
+      'Requested by: [your name and email]','','Thank you'].join('\n');
+    return {to:to,cc:cc,subject:subject,body:body};
+  }
+  function drawMail(){
+    var m=mailParts();
+    $('mailPreview').textContent='To: '+m.to+(m.cc?'\nCc: '+m.cc:'')+'\nSubject: '+m.subject+'\n\n'+m.body;
+    $('mailto').href='mailto:'+encodeURIComponent(m.to)+'?'+(m.cc?'cc='+encodeURIComponent(m.cc)+'&':'')+'subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
+  }
+  $('ae').addEventListener('input',drawMail); $('sc').addEventListener('input',drawMail);
+  $('copyMail').onclick=function(){ var m=mailParts(); var ok=copyText('To: '+m.to+(m.cc?'\nCc: '+m.cc:'')+'\nSubject: '+m.subject+'\n\n'+m.body); $('copied').textContent= ok?'Copied.':'Copy blocked here; select the preview text instead.'; };
+
+  /* ---- Report ---- */
+  var rep='p';
+  function drawRep(){
+    document.querySelectorAll('[data-rep]').forEach(function(b){b.setAttribute('aria-pressed', b.dataset.rep===rep);});
+    var pre = rep==='p', none = rep==='n', open = pre||none;
+    var h='<p class="mute" style="margin:0">Endpoint configuration check &middot; Sample Agency &middot; Prepared by A. Admin &middot; Self-service data as of Dec 18, 2026 14:05 ET'+(open?'':' &middot; Account-team data as of Dec 21, 2026')+'</p>';
+    h+= pre ? '<div class="prelim">PRELIMINARY. API &amp; OpenTelemetry data has been requested from your account team (Dec 18) and is not included yet. Do not treat this report as final.</div>' : '';
+    h+= none ? '<div class="prelim">SCOPE NOTE. API &amp; OpenTelemetry data was marked "not needed" by the report author on Dec 18 and has not been verified. This report may not be complete until your account team has validated that data.</div>' : '';
+    h+='<div class="big">Some systems need attention</div>';
+    h+='<p>3 of 29 applications are sending data to a commercial endpoint instead of a FedRAMP endpoint. 1 could not be verified. 25 passed.'+(open?' API &amp; OpenTelemetry data: not verified.':' API &amp; OpenTelemetry data: 1 data type partly sent to a commercial endpoint.')+'</p>';
+    h+='<div class="contact"><b>Before acting on or sharing this report, contact your New Relic account team.</b><p style="margin:4px 0 0">Account executive: Alex Example, alex.example@example.com<br>Solutions consultant: Sam Example, sam.example@example.com<br><span class="mute">Contacts entered by the report author'+(open?'':' and in the imported account-team file')+'. If none are entered this line reads: "Contact your New Relic account representative or New Relic Support."</span></p></div>';
+    h+='<h3>What this means</h3><p>Applications listed below are configured to send monitoring data to a New Relic endpoint that is not the FedRAMP endpoint. Your account team can confirm each finding and help correct it.</p>';
+    h+='<table><tr><th>Application</th><th>Account</th><th>Finding</th></tr><tr><td>billing-api</td><td>Prod</td><td><span class="pill bad">Commercial endpoint</span></td></tr><tr><td>intake-worker</td><td>Prod</td><td><span class="pill bad">Commercial endpoint</span></td></tr><tr><td>legacy-batch</td><td>Prod</td><td><span class="pill man">Could not verify</span></td></tr></table>';
+    h+='<h3 style="margin-top:16px">API &amp; OpenTelemetry data</h3>';
+    h+= none ? '<p><span class="pill man">Not verified</span> Marked not needed for this audit on Dec 18. This data has not been validated, so this report may not be complete. Ask your account team to validate it.</p>'
+          : pre ? '<p><span class="pill wait">Not yet included</span> Requested from your account team on Dec 18. A complete report will be issued when their file is attached.</p>'
+            : '<table><tr><th>Data type</th><th>To FedRAMP endpoint</th><th>Finding</th></tr><tr><td>Logs (Log API)</td><td>100%</td><td><span class="pill ok">FedRAMP endpoint</span></td></tr><tr><td>Metrics (Metric API)</td><td>92%</td><td><span class="pill man">Partly commercial</span></td></tr><tr><td>OpenTelemetry (OTLP)</td><td>100%</td><td><span class="pill ok">FedRAMP endpoint</span></td></tr></table><p class="mute">From the file provided by your account team, data as of Dec 21, 2026.</p>';
+    h+='<h3 style="margin-top:16px">Scope and limits</h3><p class="mute">Checked: where APM agents send data, accounts\' FedRAMP entitlement, data volume by type'+(open?'':', and routing of API and OpenTelemetry data per your account team')+'. Not checked: your overall FedRAMP authorization, controls, or any system outside New Relic. Generated by this tool from live data; not an attestation by New Relic. Report '+(open?'1 of 1':'2 of 2')+' for this audit &middot; ID '+(open?'9f3c1a':'4be07d')+' (content hash).</p>';
+    h+='<div class="contact"><b>Questions or decisions? Contact your New Relic account team first.</b></div>';
+    $('repBody').innerHTML=h;
+  }
+  document.querySelectorAll('[data-rep]').forEach(function(b){b.onclick=function(){rep=b.dataset.rep; drawRep();};});
+
+  /* ---- Tour ---- */
+  var tour=[
+    {title:'Before you start', text:'You need access to the accounts, FedRAMP enabled on them, and agents that reported in the last 24 hours. This tool only reads; it never changes New Relic.', target:'<h3>Before you start</h3><p>Access, FedRAMP enabled, recent agent data.</p>'},
+    {title:'Choose accounts', text:'Pick one or more accounts. You only see accounts you can access. Accounts without FedRAMP enabled are reported as "nothing to audit", not as passing.', target:'<label><input type="checkbox" checked> Sample Agency - Prod <span class="pill ok">FedRAMP enabled</span></label><br><label><input type="checkbox"> Sample Agency - Sandbox <span class="pill man">Not enabled</span></label>'},
+    {title:'Choose checks', text:'Leave all checks on for a full audit. API and OpenTelemetry data needs a file from your account team later; the audit stays open until you attach it.', target:'<label><input type="checkbox" checked> APM</label> <label><input type="checkbox" checked> Infrastructure</label> <label><input type="checkbox" checked> Browser</label> <label><input type="checkbox" checked> API &amp; OpenTelemetry data</label>'},
+    {title:'Run', text:'Each check shows progress per account. If one fails you can retry it; the rest of the audit still completes.', target:'<div class="prog"><i style="width:60%"></i></div>'},
+    {title:'Save and what is next', text:'Saving keeps a frozen copy. Your audit then shows what is still open and the one next step. Share a report only after checking with your account team.', target:'<button class="btn primary">Save audit</button> <span class="pill wait">Preliminary: waiting on account team</span>'}
+  ], ti=0;
+  function drawTour(){
+    var s=tour[ti];
+    $('tourTarget').innerHTML='<div class="spot" style="padding:12px;background:#fff">'+s.target+'</div>';
+    $('tourCard').innerHTML='<b>'+s.title+'</b><p>'+s.text+'</p><div class="acts"><span class="mute">'+(ti+1)+' of '+tour.length+'</span><button class="btn" id="tb" '+(ti===0?'disabled':'')+'>Back</button><button class="btn primary" id="tn">'+(ti===tour.length-1?'Finish':'Next')+'</button><a href="#" class="skip" id="ts">Skip tour</a></div>';
+    $('tb').onclick=function(){ti--;drawTour();};
+    $('tn').onclick=function(){ if(ti<tour.length-1){ti++;drawTour();} else {ti=0; show('home'); toast('Tour finished');} };
+    $('ts').onclick=function(e){e.preventDefault(); ti=0; skipped=true; drawHome(); show('home'); toast('Tour skipped for this session');};
+  }
+})();
+</script>
+</body>
+</html>
