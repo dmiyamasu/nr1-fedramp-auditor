@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 
 - The APM audit now uses the `ApplicationAgentContext` `fedramp` flag only for instances that actually report it, and the collector host for the rest. Checked 2026-12-28: the attribute exists on one account marked FedRAMP but not on a commercial account or a second account marked FedRAMP. The APM tab, Executive Summary, readiness banner, and README say this. The scorecard's "APM apps on gov" row now also says how many apps do not report the flag.
+- An instance that reports a commercial collector host but also the FedRAMP browser beacon (`gov-bam.nr-data.net`) now shows as CHECK MANUALLY with a "Review:" reason instead of NON-COMPLIANT. Found on a Ruby app, where the collector host is read from `environmentAttributes`. The conflict is not yet confirmed with a FedRAMP expert. Added tests for the Ruby-style data shape.
 
 ### Fixed
 

@@ -303,6 +303,17 @@ export function findCollectorHost(instance) {
   return { value: null, source: null };
 }
 
+export function findBeaconHost(instance) {
+  const keys = APM.BEACON_HOST_KEYS;
+  for (const source of ['agentSettingsAttributes', 'environmentAttributes']) {
+    for (const attr of instance[source] || []) {
+      const key = (attr.attribute || '').trim().toLowerCase();
+      if (keys.includes(key) && (attr.value || '').trim()) return (attr.value || '').trim();
+    }
+  }
+  return null;
+}
+
 function baseRow(entity, account) {
   return {
     accountId: (account && account.id) || entity.accountId || null,
@@ -320,7 +331,7 @@ export function rowsFromInstances(entity, account, instances) {
   return instances.map((inst) => {
     const details = inst.details || {};
     const { value, source } = findCollectorHost(inst);
-    const { status, reason } = classifyApmCollectorHost(value);
+    const { status, reason } = classifyApmCollectorHost(value, findBeaconHost(inst));
     return {
       ...baseRow(entity, account),
       instanceHost: details.host || '',

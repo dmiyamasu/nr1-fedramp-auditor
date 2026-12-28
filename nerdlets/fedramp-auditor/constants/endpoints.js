@@ -54,6 +54,9 @@ export const APM = Object.freeze({
   // A host of "", "none", or "null" means the agent uses its default (commercial)
   // endpoint -> NON-COMPLIANT.
   UNSET_VALUES: ['', 'none', 'null'],
+  // Attribute keys (case-insensitive) that hold the browser beacon host the agent
+  // was told to inject. Used only as a corroborating signal, never on its own.
+  BEACON_HOST_KEYS: ['newrelic.beacon', 'newrelic.error_beacon'],
 });
 
 /**
@@ -174,10 +177,17 @@ export function classifyApmFedrampFlag(fedramp) {
  * Classify a single APM instance's collector host value.
  * Mirrors the reference utility exactly.
  *
- * @param {string|null} rawValue  Raw collector host, or null if not reported.
+ * A commercial (or unset) collector host normally means NON-COMPLIANT. The one
+ * exception: when the same instance also reports a FedRAMP browser beacon host,
+ * the signals conflict, so the result is CHECK MANUALLY with a "Review" reason
+ * instead of a hard verdict. The conflict is not yet confirmed with a FedRAMP
+ * subject-matter expert, so the tool does not assert non-compliance on it.
+ *
+ * @param {string|null} rawValue    Raw collector host, or null if not reported.
+ * @param {string|null} [beaconValue] Raw browser beacon host, if the instance reports one.
  * @returns {{status:string, reason:string}}
  */
-export function classifyApmCollectorHost(rawValue) {
+export function classifyApmCollectorHost(rawValue, beaconValue = null) {
   if (rawValue === null || rawValue === undefined) {
     return {
       status: COMPLIANCE_STATUS.CHECK_MANUALLY,
@@ -188,6 +198,17 @@ export function classifyApmCollectorHost(rawValue) {
   }
 
   const host = normalizeHost(rawValue);
+  const beacon = normalizeHost(beaconValue);
+  const govBeacon = BROWSER.COMPLIANT_HOSTS.includes(beacon);
+  if (host !== APM.GOV_COLLECTOR_HOST && govBeacon) {
+    return {
+      status: COMPLIANCE_STATUS.CHECK_MANUALLY,
+      reason:
+        `Review: collector host is '${rawValue}' (not ${APM.GOV_COLLECTOR_HOST}) but this agent also ` +
+        `reports the FedRAMP browser beacon ${beacon}. Verify the agent's configured endpoint ` +
+        'against the FedRAMP endpoint documentation.',
+    };
+  }
   if (APM.UNSET_VALUES.includes(host)) {
     return {
       status: COMPLIANCE_STATUS.NON_COMPLIANT,

@@ -51,7 +51,15 @@ Per running instance:
    `environmentAttributes`, keys `newrelic.host` or `newrelic.collector.host`).
    `gov-collector.newrelic.com` → **COMPLIANT**; anything else, including
    unset → **NON-COMPLIANT**; attribute absent → **CHECK MANUALLY**. Verified
-   against real data on a commercial account.
+   against real data on a commercial account (Node agent) and read back from
+   `environmentAttributes` on a Ruby agent.
+
+   **Conflicting signals show as a review item, not a failure.** If an instance
+   reports a commercial collector host but also reports the FedRAMP browser
+   beacon (`gov-bam.nr-data.net`), the result is **CHECK MANUALLY** with a
+   reason starting "Review:". The tool does not yet know which signal is right,
+   so it does not call that case non-compliant. Check the agent's configured
+   endpoint against the FedRAMP endpoint documentation.
 
 An application is treated as compliant only when **all** of its instances are.
 This reflects what each agent reports about its own configuration, not
