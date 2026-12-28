@@ -10,6 +10,7 @@
 
 import { NerdGraphQuery } from 'nr1';
 import { classifyBrowser } from '../constants/endpoints';
+import { effectiveCounts } from '../utils/browserBeacon';
 
 const BROWSER_SEARCH_QUERY = `
   query ($cursor: String, $query: String!) {
@@ -66,16 +67,23 @@ export function classifyBrowserJson(input) {
   }
   const fedrampRequests = Number(j.fedrampRequests) || 0;
   const nonFedrampRequests = Number(j.nonFedrampRequests) || 0;
-  const status = classifyBrowser({ fedrampRequests, nonFedrampRequests });
+  // Observed requests decide when there are any; otherwise the agent's configured beacon hosts do.
+  const evidence = effectiveCounts({ ...j, fedrampRequests, nonFedrampRequests });
+  const status = classifyBrowser({
+    fedrampRequests: evidence.fedrampRequests,
+    nonFedrampRequests: evidence.nonFedrampRequests,
+  });
   return {
     ok: true,
     result: {
       url: j.url || '',
       checkedAt: j.checkedAt || new Date().toISOString(),
       beacon: j.beacon || null,
+      errorBeacon: j.errorBeacon || null,
       applicationID: j.applicationID || null,
       fedrampRequests,
       nonFedrampRequests,
+      basis: evidence.basis,
       status,
     },
   };

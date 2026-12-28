@@ -105,7 +105,20 @@ export default function BrowserAuditTab({ loading, browser, accountName }) {
                 <td className="fra-muted">{accountName(a.accountId)}</td>
                 <td>{res ? <Badge status={res.status} /> : <span className="fra-muted">Not checked</span>}</td>
                 <td className="fra-muted">
-                  {res ? `gov: ${res.fedrampRequests} · commercial: ${res.nonFedrampRequests}` : '—'}
+                  {res ? (
+                    <>
+                      {`gov: ${res.fedrampRequests} · commercial: ${res.nonFedrampRequests}`}
+                      <div style={{ fontSize: 11 }}>
+                        {res.basis === 'configured beacon'
+                          ? `Based on configured beacon: ${res.beacon || 'none'}`
+                          : res.basis === 'none'
+                          ? 'No beacon found on this page'
+                          : 'Based on observed requests'}
+                      </div>
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </td>
               </tr>
             );
