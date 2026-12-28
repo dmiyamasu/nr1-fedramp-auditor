@@ -10,7 +10,7 @@ import { triggerDownload } from '../utils/exportUtils';
 export function formatVolume(gb) {
   const n = Number(gb) || 0;
   if (n <= 0) return '0';
-  if (n >= 0.01) return `${n.toFixed(2)} GB`;
+  if (n >= 1) return `${n.toFixed(2)} GB`;
   const mb = n * 1000;
   if (mb >= 0.1) return `${mb.toFixed(1)} MB`;
   return `${(mb * 1000).toFixed(0)} KB`;
