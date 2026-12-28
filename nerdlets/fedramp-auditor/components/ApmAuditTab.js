@@ -5,8 +5,7 @@ import { Badge } from './common';
 import { COMPLIANCE_STATUS } from '../constants/endpoints';
 
 const viaLabel = (v) =>
-  v === 'ApplicationAgentContext' ? 'fedramp flag' : v === 'applicationInstancesV2' ? 'collector host' : v || '—';
-const signalOf = (r) =>
+  v === 'ApplicationAgentContext' ? 'fedramp flag' : v === 'applicationInstancesV2' ? 'collector host' : v || '—';const signalOf = (r) =>
   r.source === 'ApplicationAgentContext' ? `fedramp=${r.fedramp}` : r.collectorHostSetting || '(unset)';
 
 /** Read-only APM audit table (app rollup + per-instance). */
@@ -27,9 +26,10 @@ export default function ApmAuditTab({ loading, apm, accountName }) {
         APM endpoint audit <span className="fra-pill">automated</span>
       </HeadingText>
       <div className="fra-note">
-        Primary signal: ApplicationAgentContext <code>fedramp</code> flag (one NRQL per account);
-        fallback: <code>applicationInstancesV2</code> collector host. An app is compliant only when
-        every instance is.
+        Signal: the ApplicationAgentContext <code>fedramp</code> flag where an agent reports it
+        (one NRQL per account); otherwise the collector host from <code>applicationInstancesV2</code>
+        (<code>gov-collector.newrelic.com</code> is FedRAMP). An app is compliant only when every
+        instance is.
       </div>
 
       <div className="fra-toolbar">

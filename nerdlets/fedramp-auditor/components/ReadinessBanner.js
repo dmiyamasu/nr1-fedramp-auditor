@@ -12,7 +12,7 @@ const TONE_STYLE = {
 /**
  * Top-of-app FedRAMP readiness banner. Leads with the authoritative entitlement
  * signal (NerdGraph `fedramp` entitlement), backed by data heuristics (APM
- * fedramp flags + whether any telemetry is reporting). Read-only and advisory —
+ * flags or collector hosts + whether any telemetry is reporting). Read-only and advisory —
  * it never changes or grants the entitlement.
  */
 export default function ReadinessBanner({ loading, entitlement, apm, ingest }) {
@@ -26,7 +26,7 @@ export default function ReadinessBanner({ loading, entitlement, apm, ingest }) {
   if (!entitlement || !entitlement.checked) return null;
 
   const { entitled, capableOnly } = entitlement;
-  const govInstances = (apm.instanceRows || []).filter((r) => r.fedramp === true).length;
+  const govInstances = (apm.instanceRows || []).filter((r) => r.status === COMPLIANCE_STATUS.COMPLIANT).length;
   const commercialInstances = (apm.instanceRows || []).filter(
     (r) => r.status === COMPLIANCE_STATUS.NON_COMPLIANT
   ).length;
@@ -66,7 +66,7 @@ export default function ReadinessBanner({ loading, entitlement, apm, ingest }) {
       </div>
       {(govInstances > 0 || commercialInstances > 0) && (
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.85 }}>
-          APM signal: {govInstances} instance(s) report <code>fedramp=true</code>; {commercialInstances} flagged
+          APM signal: {govInstances} instance(s) classified compliant; {commercialInstances} flagged
           non-compliant.
         </div>
       )}

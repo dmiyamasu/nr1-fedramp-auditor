@@ -15,7 +15,11 @@ const notImplemented = (name) => () => {
 };
 
 export const NerdGraphQuery = { query: notImplemented('NerdGraphQuery.query') };
-export const NrqlQuery = { query: notImplemented('NrqlQuery.query') };
+// FORMAT_TYPE mirrors the real SDK so code that passes `formatType` runs under test.
+export const NrqlQuery = {
+  query: notImplemented('NrqlQuery.query'),
+  FORMAT_TYPE: { CHART: 'chart', RAW: 'raw', EVENT_DEFINITION: 'eventDefinition' },
+};
 export const AccountsQuery = { query: notImplemented('AccountsQuery.query') };
 
 export default { NerdGraphQuery, NrqlQuery, AccountsQuery };

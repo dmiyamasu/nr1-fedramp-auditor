@@ -26,10 +26,10 @@ compliance judgment of its own (the tool computes and displays; it does not
 
 ## How the APM audit works
 
-Per running instance, using a two-tier signal:
+Per running instance:
 
-1. **Primary — `ApplicationAgentContext`.** One NRQL query per account returns a
-   per-instance `fedramp` boolean:
+1. **`ApplicationAgentContext` `fedramp` flag (where reported).** One NRQL query
+   per account returns a per-instance `fedramp` boolean:
 
    ```sql
    FROM ApplicationAgentContext
@@ -38,15 +38,20 @@ Per running instance, using a two-tier signal:
    FACET appName, instanceName, `entity.guid` SINCE 1 day ago LIMIT MAX
    ```
 
-   `fedramp = true` → **COMPLIANT**, `false` → **NON-COMPLIANT**. (`host` here is
-   the application's own hostname, not the collector, so it is used only as
-   instance identity — the boolean is the signal.)
+   `true` → **COMPLIANT**, `false` → **NON-COMPLIANT**. Not every agent reports
+   it. When checked (2026-12-28) it was present on every instance of one
+   FedRAMP account running Java agents (8.19–9.5), and absent on a Ruby-agent
+   account (9.18, 10.0) and on a Node-agent commercial account. So it looks
+   agent-dependent, not account-level; this is not yet confirmed. An instance
+   whose row has no value is not covered by this step. The query never selects
+   `licenseKey`.
 
-2. **Fallback — `applicationInstancesV2`.** For apps that don't emit
-   `ApplicationAgentContext`, read the agent's reported collector host from
-   `agentSettingsAttributes` / `environmentAttributes` (keys `newrelic.host` or
-   `newrelic.collector.host`). `gov-collector.newrelic.com` → COMPLIANT; anything
-   else, including unset → NON-COMPLIANT; attribute absent → CHECK MANUALLY.
+2. **Collector host (everything else).** Read the collector host each agent
+   reports from `applicationInstancesV2` (`agentSettingsAttributes` /
+   `environmentAttributes`, keys `newrelic.host` or `newrelic.collector.host`).
+   `gov-collector.newrelic.com` → **COMPLIANT**; anything else, including
+   unset → **NON-COMPLIANT**; attribute absent → **CHECK MANUALLY**. Verified
+   against real data on a commercial account.
 
 An application is treated as compliant only when **all** of its instances are.
 This reflects what each agent reports about its own configuration, not
@@ -54,7 +59,7 @@ network-level proof of where traffic goes.
 
 ## Ingest coverage
 
-Because `ApplicationAgentContext` is APM-only, the **Ingest Coverage** view uses
+Because the APM audit covers APM only, the **Ingest Coverage** view uses
 `NrConsumption` to show every data type the account ingests and the gov endpoint
 each must use, so non-APM telemetry (Logs, Metrics, Traces/OTLP, Browser, Infra)
 isn't overlooked:
@@ -122,7 +127,7 @@ nr1-fedramp-auditor/
 ├── nerdlets/fedramp-auditor/
 │   ├── nr1.json
 │   ├── constants/endpoints.js                 # FedRAMP endpoints, ingest map, classifiers
-│   ├── services/apmAuditService.js            # ApplicationAgentContext + applicationInstancesV2 hybrid
+│   ├── services/apmAuditService.js            # fedramp flag where reported + collector host (applicationInstancesV2)
 │   └── utils/exportUtils.js                   # client-side CSV/JSON export
 ├── test/__mocks__/nr1.js
 └── visualizations/fedramp-scorecard/nr1.json

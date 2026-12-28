@@ -18,8 +18,8 @@ export default function ExecutiveSummaryTab({ loading, apm, infra, browser, inge
     <div>
       <HeadingText type={HeadingText.TYPE.HEADING_3}>Executive compliance summary</HeadingText>
       <div className="fra-banner">
-        APM is an automated check (ApplicationAgentContext <code>fedramp</code> flag, with
-        collector-host fallback). Infrastructure &amp; Browser are guided / display-only. Ingest
+        APM is an automated check (the ApplicationAgentContext <code>fedramp</code> flag where an
+        agent reports it, otherwise its collector host). Infrastructure &amp; Browser are guided / display-only. Ingest
         Coverage shows every data type and its required gov endpoint. This tool visualizes and
         exports — it never attests compliance on New Relic&apos;s behalf.
       </div>

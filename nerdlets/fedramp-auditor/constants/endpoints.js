@@ -127,8 +127,22 @@ export function normalizeHost(value) {
 }
 
 /**
+ * True when an ApplicationAgentContext `fedramp` value is an actual true/false.
+ * A null or missing value means the event did not carry the attribute.
+ */
+export function hasFedrampFlag(value) {
+  if (value === true || value === false || value === 1 || value === 0) return true;
+  return /^(true|false)$/i.test(String(value));
+}
+
+/**
  * Classify an APM instance from the `fedramp` boolean reported on the
- * ApplicationAgentContext event (primary/fast-path signal).
+ * ApplicationAgentContext event.
+ *
+ * Checked on 2026-12-28: the attribute exists on one FedRAMP-marked account's
+ * events but not on a commercial account or a second FedRAMP-marked account.
+ * It is only used when a row actually carries a true/false value (see
+ * hasFedrampFlag); otherwise the collector host decides.
  *
  * NOTE: ApplicationAgentContext's `host` attribute is the application's own
  * hostname, NOT the collector endpoint, so it is NOT used for compliance here —

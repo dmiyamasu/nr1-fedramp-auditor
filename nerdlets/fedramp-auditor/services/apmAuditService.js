@@ -4,19 +4,22 @@
  * Audits APM applications for FedRAMP endpoint compliance across one or more
  * accounts, using ONLY the New Relic `nr1` SDK (NerdGraphQuery + NrqlQuery).
  *
- * HYBRID signal (validated against live FedRAMP account + internal sources):
+ * Signals, in order:
  *
- *   1. PRIMARY — ApplicationAgentContext NRQL. One cheap query per account
- *      returns a per-instance `fedramp` BOOLEAN (plus host, agentVersion,
- *      language). fedramp=true => COMPLIANT, false => NON-COMPLIANT.
- *      ApplicationAgentContext is a sanctioned (if publicly undocumented) APM
- *      event; it is APM-only, its `host` is the app hostname (NOT the collector),
- *      and its `licenseKey` must never be surfaced.
+ *   1. ApplicationAgentContext `fedramp` flag (fast path) — one NRQL per
+ *      account. Checked 2026-12-28: a boolean `fedramp` attribute exists on the
+ *      events of one FedRAMP-marked account, but NOT on a commercial account nor
+ *      on a second FedRAMP-marked account. So only rows carrying a real
+ *      true/false count (fedramp=true => COMPLIANT, false => NON-COMPLIANT); a
+ *      row without it is NOT covered and falls through to step 2. The event is
+ *      APM-only, its `host` is the app hostname (NOT the collector), and its
+ *      `licenseKey` must never be selected or surfaced.
  *
- *   2. FALLBACK — for apps that report NO ApplicationAgentContext events, fall
- *      back to the proven reference-utility method: entities(guids).
- *      applicationInstancesV2 -> agentSettingsAttributes/environmentAttributes
- *      collector host (newrelic.host / newrelic.collector.host).
+ *   2. COLLECTOR HOST — entities(guids).applicationInstancesV2 ->
+ *      agentSettingsAttributes/environmentAttributes collector host
+ *      (newrelic.host / newrelic.collector.host) for every instance step 1 did
+ *      not cover. gov-collector.newrelic.com is COMPLIANT. Verified against real
+ *      data on a commercial account.
  *
  *   3. entitySearch enumerates the APM apps; CHECK MANUALLY when neither signal
  *      is available.
@@ -30,8 +33,10 @@ import {
   APM,
   classifyApmFedrampFlag,
   classifyApmCollectorHost,
+  hasFedrampFlag,
   rollUpAppStatus,
 } from '../constants/endpoints';
+import { rawFacets, rawValue, assertNoNrqlError } from '../utils/nrqlRaw';
 
 export const BATCH_SIZE = 5; // apps per entities() request (fallback path)
 export const MAX_CONCURRENCY = 3;
@@ -145,7 +150,7 @@ export async function searchApmEntities({ accountIds, reportingOnly, onProgress 
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2a. PRIMARY — ApplicationAgentContext (per-instance fedramp flag)          */
+/* 2a. OPTIONAL — ApplicationAgentContext (per-instance fedramp flag)         */
 /* -------------------------------------------------------------------------- */
 
 export const AGENT_CONTEXT_NRQL =
@@ -157,7 +162,8 @@ export const AGENT_CONTEXT_NRQL =
 /**
  * Run the ApplicationAgentContext query per account and return per-instance
  * context rows. Non-fatal per account: if the event type is absent the query
- * errors/returns nothing and those apps fall through to the fallback path.
+ * errors/returns nothing and those apps fall through to the collector-host path.
+ * Rows may have `fedramp: null` (attribute not reported); see auditApm.
  *
  * @returns {Promise<Array<{accountId,appName,instanceName,guid,fedramp,host,agentVersion,language}>>}
  */
@@ -169,9 +175,16 @@ export async function fetchAgentContext({ accountIds, onProgress } = {}) {
     ids,
     async (accountId) => {
       try {
-        const result = await withRetry(() => NrqlQuery.query({ accountId, query: AGENT_CONTEXT_NRQL }));
-        const facets = result?.data?.raw?.facets || [];
-        for (const f of facets) {
+        const result = await withRetry(async () => {
+          const res = await NrqlQuery.query({
+            accountIds: [accountId],
+            query: AGENT_CONTEXT_NRQL,
+            formatType: NrqlQuery.FORMAT_TYPE.RAW,
+          });
+          assertNoNrqlError(res);
+          return res;
+        });
+        for (const f of rawFacets(result)) {
           const nm = Array.isArray(f.name) ? f.name : [f.name];
           const r = f.results || [];
           rows.push({
@@ -179,10 +192,10 @@ export async function fetchAgentContext({ accountIds, onProgress } = {}) {
             appName: nm[0] ?? null,
             instanceName: nm[1] ?? null,
             guid: nm[2] ?? null,
-            fedramp: r[0] ? r[0].latest : null,
-            host: r[1] ? r[1].latest : null, // app hostname, NOT collector — identity only
-            agentVersion: r[2] ? r[2].latest : null,
-            language: r[3] ? r[3].latest : null,
+            fedramp: rawValue(r[0], 'fedramp', 'latest'),
+            host: rawValue(r[1], 'host', 'latest'), // app hostname, NOT collector — identity only
+            agentVersion: rawValue(r[2], 'agentVersion', 'latest'),
+            language: rawValue(r[3], 'language', 'latest'),
           });
         }
       } catch (e) {
@@ -336,9 +349,12 @@ export async function auditApm({ accountIds, reportingOnly, onProgress } = {}) {
       ? accountIds.map(Number)
       : Array.from(new Set(entities.map((e) => Number(e.accountId)).filter(Boolean)));
 
-  // PRIMARY: ApplicationAgentContext per account.
+  // OPTIONAL: ApplicationAgentContext per account. Only rows with a real true/false
+  // `fedramp` count; a row without it must not suppress the collector-host check.
   emit('agentContext', { done: 0, total: nrqlAccounts.length });
-  const aacRows = await fetchAgentContext({ accountIds: nrqlAccounts, onProgress: (i) => emit('agentContext', i) });
+  const aacRows = (await fetchAgentContext({ accountIds: nrqlAccounts, onProgress: (i) => emit('agentContext', i) })).filter(
+    (c) => hasFedrampFlag(c.fedramp)
+  );
 
   const instanceRows = [];
   const coveredGuids = new Set();
@@ -366,7 +382,7 @@ export async function auditApm({ accountIds, reportingOnly, onProgress } = {}) {
     });
   }
 
-  // FALLBACK: apps with no ApplicationAgentContext coverage.
+  // COLLECTOR HOST: every app the flag did not cover (in practice, all of them today).
   const uncovered = entities.filter((e) => !coveredGuids.has(e.guid));
   const batches = chunk(uncovered, BATCH_SIZE);
   emit('fallback', { done: 0, total: uncovered.length });

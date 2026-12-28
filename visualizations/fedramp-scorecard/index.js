@@ -8,15 +8,18 @@ import './styles.scss';
  * FedRAMP Compliance Scorecard — a compact, dashboard-pinnable card summarizing
  * one account's FedRAMP posture. Read-only; one NerdGraph round trip covering:
  *   - the authoritative `fedramp` account entitlement,
- *   - APM apps reporting fedramp=true vs commercial (ApplicationAgentContext),
+ *   - APM apps by the ApplicationAgentContext `fedramp` flag, where agents report it,
  *   - ingested data-type count + volume (NrConsumption).
- * It visualizes; it never changes or attests compliance.
+ * It visualizes; it never changes or attests compliance. Not every account's agents
+ * report the flag (checked 2026-12-28), so the card says how many apps do; the
+ * per-app collector-host check lives in the auditor nerdlet.
  */
 
 const AAC_NRQL =
   'FROM ApplicationAgentContext SELECT ' +
   'filter(uniqueCount(appName), WHERE fedramp IS true) AS gov, ' +
   'filter(uniqueCount(appName), WHERE fedramp IS false) AS commercial, ' +
+  'filter(uniqueCount(appName), WHERE fedramp IS NOT NULL) AS flagged, ' +
   'uniqueCount(appName) AS total SINCE 1 day ago';
 
 const INGEST_NRQL =
@@ -69,7 +72,7 @@ export default class FedrampScorecardVisualization extends React.Component {
         throw new Error(res.errors.map((e) => e.message).join('; '));
       }
       const acct = res?.data?.actor?.account || {};
-      const apm = (acct.apm && acct.apm.results && acct.apm.results[0]) || { gov: 0, commercial: 0, total: 0 };
+      const apm = (acct.apm && acct.apm.results && acct.apm.results[0]) || { gov: 0, commercial: 0, flagged: 0, total: 0 };
       const ingestResults = (acct.ingest && acct.ingest.results) || [];
       const names =
         (res?.data?.currentUser?.account?.provisioning?.currentEntitlementSet?.entitlementsList
@@ -82,6 +85,7 @@ export default class FedrampScorecardVisualization extends React.Component {
           capable: names.includes('fedramp_capable'),
           gov: Number(apm.gov) || 0,
           commercial: Number(apm.commercial) || 0,
+          flagged: Number(apm.flagged) || 0,
           total: Number(apm.total) || 0,
           dataTypes: ingestResults.length,
           totalGb: ingestResults.reduce((s, r) => s + (Number(r.gb) || 0), 0),
@@ -127,8 +131,13 @@ export default class FedrampScorecardVisualization extends React.Component {
           <div className="scorecard__row">
             <span className="scorecard__k">APM apps on gov</span>
             <span className="scorecard__v">
-              {data.gov}/{data.total}
-              {data.commercial > 0 ? ` · ${data.commercial} commercial` : ''}
+              {data.flagged > 0
+                ? `${data.gov}/${data.total}${data.commercial > 0 ? ` · ${data.commercial} commercial` : ''}${
+                    data.flagged < data.total ? ` · ${data.total - data.flagged} no flag` : ''
+                  }`
+                : data.total > 0
+                ? `${data.total} reporting · no flag`
+                : '0'}
             </span>
           </div>
           <div className="scorecard__row">
