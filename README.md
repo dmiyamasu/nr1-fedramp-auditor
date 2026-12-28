@@ -38,13 +38,14 @@ Per running instance:
    FACET appName, instanceName, `entity.guid` SINCE 1 day ago LIMIT MAX
    ```
 
-   `true` → **COMPLIANT**, `false` → **NON-COMPLIANT**. Not every agent reports
-   it. When checked (2026-12-28) it was present on every instance of one
-   FedRAMP account running Java agents (8.19–9.5), and absent on a Ruby-agent
-   account (9.18, 10.0) and on a Node-agent commercial account. So it looks
-   agent-dependent, not account-level; this is not yet confirmed. An instance
-   whose row has no value is not covered by this step. The query never selects
-   `licenseKey`.
+   `true` → **COMPLIANT**, `false` → **NON-COMPLIANT**. Not every account
+   reports it. When checked (2026-12-28) it was `true` on every app across a
+   set of 30 FedRAMP accounts, in six agent languages (Ruby, Java, .NET, Python,
+   Node.js, Go). It was absent on a commercial account and on one other account
+   that is marked FedRAMP but whose agents report a commercial collector host.
+   We have not seen a `false` value, so a missing value is not treated as
+   non-compliant. An instance whose row has no value is not covered by this
+   step. The query never selects `licenseKey`.
 
 2. **Collector host (everything else).** Read the collector host each agent
    reports from `applicationInstancesV2` (`agentSettingsAttributes` /
