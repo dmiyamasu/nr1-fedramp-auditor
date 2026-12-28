@@ -10,6 +10,7 @@
 
 import { NrqlQuery } from 'nr1';
 import { COMPLIANCE_STATUS } from '../constants/endpoints';
+import { assertNoNrqlError, facetName, rawFacets, rawValue } from '../utils/nrqlRaw';
 
 export const INFRA_NRQL =
   'FROM SystemSample' +
@@ -22,16 +23,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function queryAccount(accountId) {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
-      const result = await NrqlQuery.query({ accountId, query: INFRA_NRQL });
-      const facets = result?.data?.raw?.facets || [];
-      return facets.map((f) => {
+      const result = await NrqlQuery.query({
+        accountIds: [accountId],
+        query: INFRA_NRQL,
+        formatType: NrqlQuery.FORMAT_TYPE.RAW,
+      });
+      assertNoNrqlError(result);
+      return rawFacets(result).map((f) => {
         const r = f.results || [];
         return {
           accountId,
-          hostname: Array.isArray(f.name) ? f.name[0] : f.name,
-          agentVersion: r[0] ? r[0].latest : null,
-          os: r[1] ? r[1].latest : null,
-          entityGuid: r[2] ? r[2].latest : null,
+          hostname: facetName(f),
+          agentVersion: rawValue(r[0], 'agentVersion', 'latest'),
+          os: rawValue(r[1], 'os', 'latest'),
+          entityGuid: rawValue(r[2], 'entityGuid', 'latest'),
           status: COMPLIANCE_STATUS.CHECK_MANUALLY,
           reason:
             'Infrastructure FedRAMP config is not a queryable per-host attribute — ' +

@@ -8,6 +8,7 @@
 
 import { NrqlQuery } from 'nr1';
 import { endpointForUsageMetric } from '../constants/endpoints';
+import { assertNoNrqlError, facetName, rawFacets, rawFirstResult, rawValue } from '../utils/nrqlRaw';
 
 export const INGEST_NRQL =
   "FROM NrConsumption SELECT sum(GigabytesIngested) AS 'gb' FACET usageMetric SINCE 1 week ago LIMIT MAX";
@@ -20,24 +21,28 @@ export const EVENT_TYPES_NRQL = 'SHOW EVENT TYPES SINCE 1 day ago';
  */
 export async function fetchIngestCoverage({ accountId }) {
   const [consResult, typesResult] = await Promise.all([
-    NrqlQuery.query({ accountId, query: INGEST_NRQL }),
-    NrqlQuery.query({ accountId, query: EVENT_TYPES_NRQL }).catch(() => null),
+    NrqlQuery.query({ accountIds: [accountId], query: INGEST_NRQL, formatType: NrqlQuery.FORMAT_TYPE.RAW }),
+    NrqlQuery.query({
+      accountIds: [accountId],
+      query: EVENT_TYPES_NRQL,
+      formatType: NrqlQuery.FORMAT_TYPE.RAW,
+    }).catch(() => null),
   ]);
+  assertNoNrqlError(consResult);
 
-  const facets = consResult?.data?.raw?.facets || [];
   let total = 0;
-  const rows = facets
+  const rows = rawFacets(consResult)
     .map((f) => {
-      const metric = Array.isArray(f.name) ? f.name[0] : f.name;
-      const gb = f.results && f.results[0] ? Number(f.results[0].sum) || 0 : 0;
+      const metric = facetName(f);
+      const gb = Number(rawValue(f.results && f.results[0], 'gb', 'sum')) || 0;
       total += gb;
       const { category, endpoint } = endpointForUsageMetric(metric);
       return { metric, gb, category, endpoint };
     })
     .sort((a, b) => b.gb - a.gb);
 
-  const rawTypes = typesResult?.data?.raw?.results;
-  const eventTypes = (rawTypes && rawTypes[0] && rawTypes[0].eventTypes) || [];
+  const typesRow = typesResult && !typesResult.error ? rawFirstResult(typesResult) : null;
+  const eventTypes = (typesRow && typesRow.eventTypes) || [];
 
   return { rows, total, eventTypes };
 }

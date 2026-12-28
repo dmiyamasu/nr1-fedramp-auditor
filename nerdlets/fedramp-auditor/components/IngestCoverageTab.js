@@ -6,6 +6,16 @@ import { INGEST_NRQL, EVENT_TYPES_NRQL } from '../services/ingestService';
 import { parseIngestRoutingCsv } from '../utils/csvParser';
 import { triggerDownload } from '../utils/exportUtils';
 
+/** Human-readable volume: small accounts ingest MB, not GB, so "0.00 GB" would hide real data. */
+export function formatVolume(gb) {
+  const n = Number(gb) || 0;
+  if (n <= 0) return '0';
+  if (n >= 0.01) return `${n.toFixed(2)} GB`;
+  const mb = n * 1000;
+  if (mb >= 0.1) return `${mb.toFixed(1)} MB`;
+  return `${(mb * 1000).toFixed(0)} KB`;
+}
+
 /** Read-only ingest coverage: data types → required gov endpoint, + the queries. */
 export default function IngestCoverageTab({ loading, ingest, accountCount, ingestSnapshot, onIngestSnapshot }) {
   const [copyMsg, setCopyMsg] = useState('');
@@ -49,7 +59,7 @@ export default function IngestCoverageTab({ loading, ingest, accountCount, inges
         <thead>
           <tr>
             <th>Data type</th>
-            <th>GB (7d)</th>
+            <th>Volume (7d)</th>
             <th>% of ingest</th>
             <th>Required FedRAMP endpoint</th>
           </tr>
@@ -70,7 +80,7 @@ export default function IngestCoverageTab({ loading, ingest, accountCount, inges
                   {r.metric}
                 </div>
               </td>
-              <td className="mono">{r.gb.toFixed(2)}</td>
+              <td className="mono">{formatVolume(r.gb)}</td>
               <td className="mono">{total ? ((r.gb / total) * 100).toFixed(1) : '0.0'}%</td>
               <td className="mono">{r.endpoint}</td>
             </tr>
@@ -78,7 +88,7 @@ export default function IngestCoverageTab({ loading, ingest, accountCount, inges
         </tbody>
       </table>
       <div className="fra-note">
-        Total {total.toFixed(1)} GB over 7 days across {accountCount} account(s).
+        Total {formatVolume(total)} over 7 days across {accountCount} account(s).
       </div>
 
       <details className="fra-details">

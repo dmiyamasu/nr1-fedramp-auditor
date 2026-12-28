@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed (v0.1.1 candidate)
 
+- Infrastructure and Ingest Coverage showed no data even when the account had it. The NRQL calls used the wrong account parameter and read the wrong part of the result. Found in the first real-data test.
+- Ingest Coverage showed "0.00 GB" for small accounts. Volumes now display in MB or KB when under 0.01 GB, and the column is titled "Volume (7d)".
 - Opening the app with many accessible accounts (for example an enterprise or internal login) no longer audits all of them automatically. With more than 5 accounts, nothing is selected until the user chooses up to 25 and clicks Refresh audit.
 
 ### Planned: v0.2
